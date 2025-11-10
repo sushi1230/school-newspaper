@@ -1,0 +1,72 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Helper function to check authentication
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEditor() {
+      return isSignedIn() && request.auth.token.role in ['editor', 'admin'];
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.role == 'admin';
+    }
+
+    // User uploads (articles, images, documents - user's personal folder)
+    match /uploads/{userId}/{allPaths=**} {
+      // Users can read/write their own uploads
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if isSignedIn() && request.auth.uid == userId && request.resource.size < 20 * 1024 * 1024; // 20MB limit
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+
+      // Editors can view and delete any uploads
+      allow read: if isEditor();
+      allow delete: if isEditor();
+    }
+
+    // Public media (published images, videos)
+    match /public/{allPaths=**} {
+      // Everyone can read public files
+      allow read: if true;
+
+      // Only editors can write to public
+      allow write: if isEditor() && request.resource.size < 50 * 1024 * 1024; // 50MB limit
+      allow delete: if isEditor();
+    }
+
+    // Submissions folder (article drafts being submitted)
+    match /submissions/{userId}/{allPaths=**} {
+      // Author can read their own submissions
+      allow read: if isSignedIn() && request.auth.uid == userId;
+
+      // Only author can write their submissions
+      allow write: if isSignedIn() && request.auth.uid == userId && request.resource.size < 20 * 1024 * 1024;
+      allow delete: if isSignedIn() && request.auth.uid == userId;
+
+      // Editors can read all submissions
+      allow read: if isEditor();
+
+      // Editors can manage submissions
+      allow delete: if isEditor();
+    }
+
+    // Videos folder
+    match /videos/{allPaths=**} {
+      // Everyone can read published videos
+      allow read: if true;
+
+      // Only editors can write videos
+      allow write: if isEditor() && request.resource.size < 100 * 1024 * 1024; // 100MB limit
+      allow delete: if isEditor();
+    }
+
+    // Deny everything else by default
+    match /{allPaths=**} {
+      allow read: if false;
+      allow write: if false;
+      allow delete: if false;
+    }
+  }
+}

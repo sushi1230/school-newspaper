@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEditor() {
+      return isSignedIn() && request.auth.token.role in ['editor', 'admin'];
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.role == 'admin';
+    }
+
+    function isAuthor(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Articles: Everyone can read, editors can write
+    match /articles/{document=**} {
+      allow read: if true;
+      allow write: if isEditor();
+      allow delete: if isEditor();
+    }
+
+    // Submissions: Authors can read/write their own, editors can read all
+    match /submissions/{document=**} {
+      allow read: if isSignedIn() && (
+        isAuthor(resource.data.authorId) || isEditor()
+      );
+      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
+      allow update: if isSignedIn() && (
+        isAuthor(resource.data.authorId) || isEditor()
+      );
+      allow delete: if isEditor();
+    }
+
+    // Users: Can read own profile, admins can read all
+    match /users/{userId} {
+      allow read: if isSignedIn() && (
+        request.auth.uid == userId || isAdmin()
+      );
+      allow create: if isSignedIn() && request.auth.uid == userId;
+      allow update: if isSignedIn() && (
+        request.auth.uid == userId || isAdmin()
+      );
+    }
+
+    // Videos: Everyone can read, editors can write
+    match /videos/{document=**} {
+      allow read: if true;
+      allow write: if isEditor();
+      allow delete: if isEditor();
+    }
+
+    // Settings: Everyone can read, only admins can write
+    match /settings/{document=**} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Analytics: Only admins and editors can read, only system can write
+    match /analytics/{document=**} {
+      allow read: if isEditor();
+      allow write: if isAdmin();
+    }
+  }
+}
