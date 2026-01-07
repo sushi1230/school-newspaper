@@ -1,43 +1,66 @@
 .header {
   background-color: #fff;
   border-bottom: 3px solid var(--primary-color);
-  padding: 20px 0;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.header-wrapper {
+  max-width: 1400px;
+  margin: 0 auto;
 }
 
 .header-top {
-  text-align: center;
-  padding: 10px 0;
-  font-size: 0.9em;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 20px;
+  font-size: 0.85em;
   color: var(--secondary-color);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.header-top-left {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.header-top-right {
+  display: flex;
+  gap: 12px;
+  align-items: center;
 }
 
 .header-main {
   text-align: center;
-  padding: 20px 0;
-  border-top: 1px solid var(--border-color);
-  border-bottom: 1px solid var(--border-color);
-  margin: 10px 20px;
+  padding: 20px 20px 16px;
 }
 
 .newspaper-title {
-  font-size: 4em;
-  font-weight: 700;
-  letter-spacing: 2px;
+  font-size: 3.2em;
+  font-weight: 900;
+  letter-spacing: -0.5px;
   margin: 0;
   font-family: 'Georgia', 'Times New Roman', serif;
   color: var(--primary-color);
+  line-height: 1;
 }
 
 .newspaper-tagline {
-  font-size: 1.1em;
+  font-size: 0.95em;
   font-style: italic;
   color: var(--secondary-color);
-  margin-top: 10px;
+  margin-top: 8px;
+  font-weight: 400;
 }
 
 .navigation {
   background-color: var(--primary-color);
   padding: 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .navigation ul {
@@ -47,27 +70,51 @@
   flex-wrap: wrap;
   margin: 0;
   padding: 0;
+  max-width: 1400px;
+  margin: 0 auto;
 }
 
 .navigation li {
   margin: 0;
+  position: relative;
 }
 
 .navigation a {
   display: block;
-  padding: 15px 25px;
+  padding: 14px 20px;
   color: white;
   font-family: 'Arial', sans-serif;
   font-weight: 600;
   text-transform: uppercase;
-  font-size: 0.9em;
+  font-size: 0.8em;
   letter-spacing: 0.5px;
-  transition: background-color 0.3s ease;
+  transition: all 0.2s ease;
+  position: relative;
 }
 
 .navigation a:hover {
   background-color: var(--accent-color);
   color: white;
+}
+
+.navigation a.active {
+  background-color: var(--accent-color);
+}
+
+.navigation a::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 2px;
+  background: white;
+  transition: width 0.3s ease;
+}
+
+.navigation a:hover::after {
+  width: 80%;
 }
 
 @media (max-width: 768px) {
