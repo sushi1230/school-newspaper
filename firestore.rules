@@ -67,5 +67,30 @@ service cloud.firestore {
       allow read: if isEditor();
       allow write: if isAdmin();
     }
+
+    // Comments: Everyone can read approved comments, authenticated users can create
+    match /comments/{commentId} {
+      allow read: if resource.data.approved == true;
+      allow read: if isEditor(); // Editors can read all comments (for moderation)
+      allow create: if isSignedIn() &&
+        request.resource.data.authorId == request.auth.uid &&
+        request.resource.data.content.size() <= 1000 &&
+        request.resource.data.approved == false;
+      allow update: if isEditor(); // Only editors can approve/edit comments
+      allow delete: if isEditor() ||
+        (isSignedIn() && resource.data.authorId == request.auth.uid);
+    }
+
+    // Search Analytics: Track popular searches
+    match /searchAnalytics/{searchTerm} {
+      allow read: if true;
+      allow write: if isEditor();
+    }
+
+    // Rate limiting: Track user actions
+    match /rateLimits/{userId} {
+      allow read: if isSignedIn() && request.auth.uid == userId;
+      allow write: if isSignedIn() && request.auth.uid == userId;
+    }
   }
 }

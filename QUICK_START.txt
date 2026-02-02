@@ -1,0 +1,26 @@
+================================================================================
+                    FIREBASE AUTHENTICATION SETUP
+================================================================================
+
+RUN THESE 3 COMMANDS IN YOUR TERMINAL:
+
+1. Login to Firebase:
+   
+   npx firebase login
+
+
+2. Link your Firebase project:
+   
+   npx firebase use --add
+
+
+3. Run the setup script:
+   
+   ./firebase-setup-interactive.sh
+
+
+Then complete the manual steps shown at the end.
+
+Full instructions: See RUN_THIS_NOW.md
+
+================================================================================

@@ -10,25 +10,26 @@
 .main-content {
   flex: 1;
   width: 100%;
-  background-color: #fafafa;
+  background: var(--pure-white);
 }
 
 /* Hero Section */
 .hero-section {
-  max-width: 1400px;
+  max-width: var(--container-primary);
   margin: 0 auto;
-  padding: 0 20px;
-  background-color: white;
+  padding: 0 var(--container-padding);
+  background: transparent;
+  margin-bottom: var(--space-xl);
 }
 
 /* Content Wrapper - Two column layout */
 .content-wrapper {
-  max-width: 1400px;
+  max-width: var(--container-primary);
   margin: 0 auto;
-  padding: 32px 20px;
+  padding: var(--space-xl) var(--container-padding);
   display: grid;
-  grid-template-columns: 1fr 340px;
-  gap: 40px;
+  grid-template-columns: 1fr 320px;
+  gap: var(--space-xl);
   align-items: start;
 }
 
@@ -39,59 +40,91 @@
 
 /* Section Headers */
 .section-header {
-  font-size: 1.5em;
+  font-size: var(--font-size-lg);
   font-weight: 700;
-  margin-bottom: 20px;
-  padding-bottom: 12px;
-  border-bottom: 3px solid var(--primary-color);
-  color: var(--primary-color);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+  margin-bottom: var(--space-md);
+  padding-bottom: var(--space-sm);
+  border-bottom: 1px solid var(--border-color);
+  color: var(--forest-deep);
+  text-transform: none;
+  letter-spacing: -0.02em;
+  font-family: var(--font-display);
+  position: relative;
+}
+
+.section-header::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  width: 60px;
+  height: 2px;
+  background: var(--forest-deep);
 }
 
 /* Top Stories Section */
 .top-stories-section {
-  margin-bottom: 48px;
-  background-color: white;
-  padding: 24px;
-  border: 1px solid var(--border-color);
+  margin-bottom: var(--space-xl);
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 .top-stories-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  gap: var(--space-md);
 }
 
 /* Secondary Stories Section */
 .secondary-stories-section {
-  margin-bottom: 48px;
-  background-color: white;
-  padding: 24px;
-  border: 1px solid var(--border-color);
+  margin-bottom: var(--space-xl);
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* More Stories Section */
 .more-stories-section {
-  background-color: white;
-  padding: 24px;
-  border: 1px solid var(--border-color);
+  background: transparent;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 /* Sidebar */
 .sidebar {
   position: sticky;
-  top: 90px;
-  max-height: calc(100vh - 110px);
+  top: 100px;
+  max-height: calc(100vh - 120px);
   overflow-y: auto;
+  position: relative;
+}
+
+.sidebar::after {
+  content: '';
+  position: sticky;
+  bottom: 0;
+  height: 40px;
+  background: linear-gradient(transparent, var(--pure-white));
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--transition-base);
 }
 
 .sidebar > * {
-  margin-bottom: 28px;
-  background-color: white;
-  padding: 20px;
+  margin-bottom: var(--space-xl);
+  background: white;
+  padding: var(--space-md);
   border: 1px solid var(--border-color);
-  border-radius: 4px;
+  border-radius: 0;
+  box-shadow: none;
+  border-top: 2px solid var(--forest-deep);
 }
 
 .sidebar > *:last-child {
@@ -108,12 +141,12 @@
 }
 
 .sidebar::-webkit-scrollbar-thumb {
-  background: #d1d5db;
+  background: var(--sage-light);
   border-radius: 3px;
 }
 
 .sidebar::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
+  background: var(--forest-rich);
 }
 
 /* Professional Typography */
@@ -151,27 +184,7 @@ a:hover {
   opacity: 0.8;
 }
 
-/* Professional Buttons */
-button, .button {
-  font-family: inherit;
-  font-weight: 500;
-  transition: all 0.2s ease;
-  cursor: pointer;
-}
-
-button:hover:not(:disabled), .button:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
-}
-
-button:active:not(:disabled), .button:active {
-  transform: translateY(0);
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.6;
-}
+/* Button styles managed in Button.css */
 
 /* Professional Cards */
 .card {
@@ -216,8 +229,8 @@ input:focus,
 textarea:focus,
 select:focus {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: var(--accent-color);
+  box-shadow: 0 0 0 3px rgba(111, 186, 60, 0.15);
 }
 
 /* Professional Tables */
@@ -250,7 +263,7 @@ tr:hover {
   height: 20px;
   border: 3px solid rgba(0, 0, 0, 0.1);
   border-radius: 50%;
-  border-top-color: #2563eb;
+  border-top-color: var(--accent-color);
   animation: spin 0.8s linear infinite;
 }
 
@@ -264,10 +277,10 @@ tr:hover {
 }
 
 /* Responsive Utilities */
-@media (max-width: 1200px) {
+@media (max-width: 1024px) {
   .content-wrapper {
-    grid-template-columns: 1fr 300px;
-    gap: 32px;
+    grid-template-columns: 1fr 280px;
+    gap: var(--space-lg);
   }
 
   .top-stories-grid {
@@ -275,21 +288,25 @@ tr:hover {
   }
 }
 
-@media (max-width: 968px) {
+@media (max-width: 768px) {
   .hero-section {
     padding: 0;
   }
 
   .content-wrapper {
     grid-template-columns: 1fr;
-    gap: 24px;
-    padding: 24px 16px;
+    gap: var(--space-md);
+    padding: var(--space-md) var(--space-sm);
   }
 
   .sidebar {
     position: static;
     max-height: none;
-    margin-top: 32px;
+    margin-top: var(--space-lg);
+  }
+
+  .sidebar::after {
+    display: none;
   }
 
   .top-stories-grid {
@@ -299,51 +316,28 @@ tr:hover {
   .top-stories-section,
   .secondary-stories-section,
   .more-stories-section {
-    padding: 20px;
-    margin-bottom: 32px;
+    padding: var(--space-md);
+    margin-bottom: var(--space-lg);
   }
 
   .decorative-stickers {
     display: none;
   }
-}
-
-@media (max-width: 768px) {
-  h1 {
-    font-size: 2em;
-  }
-
-  h2 {
-    font-size: 1.5em;
-  }
-
-  h3 {
-    font-size: 1.25em;
-  }
-
-  .section-header {
-    font-size: 1.3em;
-  }
 
   .card {
-    padding: 16px;
+    padding: var(--space-sm);
   }
 }
 
 @media (max-width: 640px) {
   .content-wrapper {
-    padding: 16px 12px;
+    padding: var(--space-sm) var(--space-xs);
   }
 
   .top-stories-section,
   .secondary-stories-section,
   .more-stories-section {
-    padding: 16px;
-  }
-
-  .section-header {
-    font-size: 1.2em;
-    margin-bottom: 16px;
+    padding: var(--space-sm);
   }
 }
 

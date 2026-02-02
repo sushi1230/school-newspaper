@@ -37,6 +37,20 @@ try {
     storage = getStorage(app)
     db = getFirestore(app)
     googleProvider = new GoogleAuthProvider()
+
+    // Connect to Firebase Emulators in development
+    if (import.meta.env.VITE_USE_FIREBASE_EMULATORS === 'true') {
+      import('firebase/auth').then(({ connectAuthEmulator }) => {
+        connectAuthEmulator(auth, 'http://localhost:9099', { disableWarnings: true })
+      })
+      import('firebase/firestore').then(({ connectFirestoreEmulator }) => {
+        connectFirestoreEmulator(db, 'localhost', 8080)
+      })
+      import('firebase/storage').then(({ connectStorageEmulator }) => {
+        connectStorageEmulator(storage, 'localhost', 9199)
+      })
+      console.log('[firebase] Connecting to Firebase Emulators...')
+    }
   } else {
     // In dev without env vars, avoid crashing the app; features depending on Firebase will be no-ops.
     console.warn('[firebase] Missing Firebase env config. Firebase-dependent features are disabled in dev.')
@@ -45,36 +59,14 @@ try {
   console.error('[firebase] Failed to initialize Firebase:', err)
 }
 
-export { auth, storage, db, googleProvider }
+export { app, auth, storage, db, googleProvider }
 
-// Safe Firebase functions that handle missing configuration
-export const signInWithGoogle = () => {
-  if (auth && googleProvider) {
-    return signInWithPopup(auth, googleProvider)
-  } else {
-    console.warn('Firebase not configured - Google sign-in disabled')
-    return Promise.reject(new Error('Firebase not configured'))
-  }
-}
+// Import auth functions from the centralized auth module
+// This ensures mock auth is used when Firebase is not configured
+import * as authModule from './api/firebase/auth'
 
-export const signOutUser = () => {
-  if (auth) {
-    return signOut(auth)
-  } else {
-    console.warn('Firebase not configured - sign out disabled')
-    return Promise.resolve()
-  }
-}
-
-// Safe onAuthStateChanged wrapper
-export const onAuthStateChanged = (callback) => {
-  if (auth) {
-    return auth.onAuthStateChanged(callback)
-  } else {
-    console.warn('Firebase not configured - auth state monitoring disabled')
-    // Return a mock unsubscribe function
-    return () => {}
-  }
-}
+export const signInWithGoogle = authModule.signInWithGoogle
+export const signOutUser = authModule.signOutUser
+export const onAuthStateChanged = authModule.onAuthStateChanged
 
 

@@ -5,12 +5,14 @@ import { useMemo } from 'react'
 import { articles } from '../data/mockArticles'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import MobileNav from './MobileNav'
 
 function Header() {
   const { settings } = useSettings()
   const { role, setRole, user, signOut } = useAuth()
   const [now, setNow] = useState(new Date())
   const [q, setQ] = useState('')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const results = useMemo(() => {
     const term = q.trim().toLowerCase()
     if (!term) return []
@@ -47,36 +49,43 @@ function Header() {
     <header className="header">
       <div className="header-top">
         <div className="date">{formatted}</div>
-        <div className="theme-switcher">
+        <div className="theme-switcher" style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 12,
+          flexWrap: 'wrap',
+          justifyContent: 'flex-end'
+        }}>
           {user ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 14, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
                 Welcome, {user.displayName || user.email}
               </span>
-              <span style={{ 
-                fontSize: 12, 
-                padding: '4px 8px', 
-                backgroundColor: 'var(--accent-color)', 
-                color: 'white', 
+              <span style={{
+                fontSize: 12,
+                padding: '4px 8px',
+                backgroundColor: 'var(--accent-color)',
+                color: 'white',
                 borderRadius: 4,
-                fontWeight: 'bold'
+                fontWeight: 'bold',
+                whiteSpace: 'nowrap'
               }}>
                 {role.toUpperCase()}
               </span>
               <button
                 onClick={handleSignOut}
                 className="secondary"
-                style={{ fontSize: 12, padding: '4px 8px' }}
+                style={{ fontSize: 12, padding: '4px 8px', whiteSpace: 'nowrap' }}
               >
                 Sign Out
               </button>
             </div>
           ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <Link to="/login" className="primary" style={{ fontSize: 14, padding: '6px 12px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Link to="/login" className="primary" style={{ fontSize: 14, padding: '6px 12px', whiteSpace: 'nowrap' }}>
                 Sign In
               </Link>
-              <label htmlFor="role-select" style={{ marginRight: 8, fontSize: 14 }}>Demo Role:</label>
+              <label htmlFor="role-select" style={{ marginRight: 8, fontSize: 14, whiteSpace: 'nowrap' }}>Demo Role:</label>
               <select id="role-select" value={role} onChange={(e) => setRole(e.target.value)} style={{ marginRight: 12, fontSize: 14 }}>
                 <option value="reader">Reader</option>
                 <option value="writer">Writer</option>
@@ -87,6 +96,7 @@ function Header() {
           )}
           <button
             className="shuffle-button"
+            style={{ whiteSpace: 'nowrap' }}
             onClick={() => {
               const next = settings.theme === 'dark' ? 'light' : 'dark'
               const map = { dark: { primary: '#121212', secondary: '#777777', accent: '#ff4d67' }, light: { primary: '#1a1a1a', secondary: '#333333', accent: '#c41e3a' } }
@@ -135,6 +145,17 @@ function Header() {
         <p className="newspaper-tagline">{settings.branding.tagline}</p>
       </div>
       <nav className="navigation">
+        <button
+          className="hamburger-button"
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          aria-label="Menu"
+          aria-expanded={mobileMenuOpen}
+        >
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <path d="M3 12h18M3 6h18M3 18h18" />
+          </svg>
+        </button>
+
         <ul>
           <li><Link to="/">Home</Link></li>
           <li><Link to="/news">News</Link></li>
@@ -177,6 +198,12 @@ function Header() {
           )}
         </div>
       </nav>
+
+      <MobileNav
+        isOpen={mobileMenuOpen}
+        onClose={() => setMobileMenuOpen(false)}
+        role={role}
+      />
     </header>
   )
 }

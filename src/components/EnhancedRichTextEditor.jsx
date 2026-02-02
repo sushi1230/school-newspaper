@@ -2,6 +2,7 @@ import { useState, useRef } from 'react'
 import { storage } from '../firebase'
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { useAuth } from '../context/AuthContext'
+import googleDocsService from '../services/googleDocsService'
 
 /**
  * EnhancedRichTextEditor - Professional rich text editor with image upload
@@ -14,6 +15,9 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
   const [uploading, setUploading] = useState(false)
   const [showLinkDialog, setShowLinkDialog] = useState(false)
   const [linkUrl, setLinkUrl] = useState('')
+  const [showGoogleDocsDialog, setShowGoogleDocsDialog] = useState(false)
+  const [googleDocsUrl, setGoogleDocsUrl] = useState('')
+  const [creatingGoogleDoc, setCreatingGoogleDoc] = useState(false)
 
   // Apply formatting commands
   const execCommand = (command, value = null) => {
@@ -118,6 +122,86 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
     }
   }
 
+  // Create new Google Doc
+  const createGoogleDoc = async () => {
+    const title = prompt('Enter document title:')
+    if (!title) return
+
+    if (!user) {
+      alert('Please sign in to create Google Docs')
+      return
+    }
+
+    setCreatingGoogleDoc(true)
+
+    try {
+      const { docId, link } = await googleDocsService.createArticleDoc(title)
+
+      // Insert link to the Google Doc in the editor
+      const linkElement = document.createElement('a')
+      linkElement.href = link
+      linkElement.textContent = `📄 ${title} (Google Doc)`
+      linkElement.target = '_blank'
+      linkElement.style.color = '#2563eb'
+      linkElement.style.textDecoration = 'underline'
+      linkElement.style.margin = '10px 0'
+      linkElement.style.display = 'inline-block'
+
+      if (editorRef.current) {
+        editorRef.current.appendChild(document.createElement('br'))
+        editorRef.current.appendChild(linkElement)
+        editorRef.current.appendChild(document.createElement('br'))
+        onChange(editorRef.current.innerHTML)
+      }
+
+      alert(`Google Doc "${title}" created successfully!\nOpening in new tab...`)
+      window.open(link, '_blank')
+    } catch (err) {
+      console.error('Google Docs creation error:', err)
+      alert('Failed to create Google Doc: ' + err.message)
+    } finally {
+      setCreatingGoogleDoc(false)
+    }
+  }
+
+  // Link existing Google Doc
+  const linkGoogleDoc = () => {
+    if (!googleDocsUrl.trim()) {
+      alert('Please enter a Google Docs URL')
+      return
+    }
+
+    // Extract doc ID from URL
+    const docIdMatch = googleDocsUrl.match(/\/document\/d\/([a-zA-Z0-9-_]+)/)
+    if (!docIdMatch) {
+      alert('Invalid Google Docs URL')
+      return
+    }
+
+    const docId = docIdMatch[1]
+    const docLink = `https://docs.google.com/document/d/${docId}/edit`
+
+    // Insert link to the Google Doc in the editor
+    const linkElement = document.createElement('a')
+    linkElement.href = docLink
+    linkElement.textContent = '📄 Linked Google Doc'
+    linkElement.target = '_blank'
+    linkElement.style.color = '#2563eb'
+    linkElement.style.textDecoration = 'underline'
+    linkElement.style.margin = '10px 0'
+    linkElement.style.display = 'inline-block'
+
+    if (editorRef.current) {
+      editorRef.current.appendChild(document.createElement('br'))
+      editorRef.current.appendChild(linkElement)
+      editorRef.current.appendChild(document.createElement('br'))
+      onChange(editorRef.current.innerHTML)
+    }
+
+    setShowGoogleDocsDialog(false)
+    setGoogleDocsUrl('')
+  }
+
   const toolbarButtonStyle = {
     padding: '8px 12px',
     border: '1px solid var(--border-color)',
@@ -126,7 +210,8 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
     cursor: 'pointer',
     fontSize: '0.9em',
     fontWeight: '500',
-    transition: 'background-color 0.2s'
+    transition: 'background-color 0.2s',
+    whiteSpace: 'nowrap'
   }
 
   return (
@@ -138,10 +223,11 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
         padding: 12,
         borderBottom: '1px solid var(--border-color)',
         backgroundColor: '#f9fafb',
-        flexWrap: 'wrap'
+        flexWrap: 'wrap',
+        alignItems: 'center'
       }}>
         {/* Text Formatting */}
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           <button
             onClick={() => execCommand('bold')}
             style={toolbarButtonStyle}
@@ -165,10 +251,10 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
           </button>
         </div>
 
-        <div style={{ width: '1px', backgroundColor: 'var(--border-color)' }} />
+        <div style={{ width: '1px', backgroundColor: 'var(--border-color)', alignSelf: 'stretch' }} />
 
         {/* Headings */}
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           <button
             onClick={() => execCommand('formatBlock', 'h1')}
             style={toolbarButtonStyle}
@@ -199,10 +285,10 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
           </button>
         </div>
 
-        <div style={{ width: '1px', backgroundColor: 'var(--border-color)' }} />
+        <div style={{ width: '1px', backgroundColor: 'var(--border-color)', alignSelf: 'stretch' }} />
 
         {/* Lists */}
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           <button
             onClick={() => execCommand('insertUnorderedList')}
             style={toolbarButtonStyle}
@@ -219,10 +305,10 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
           </button>
         </div>
 
-        <div style={{ width: '1px', backgroundColor: 'var(--border-color)' }} />
+        <div style={{ width: '1px', backgroundColor: 'var(--border-color)', alignSelf: 'stretch' }} />
 
         {/* Alignment */}
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           <button
             onClick={() => execCommand('justifyLeft')}
             style={toolbarButtonStyle}
@@ -249,7 +335,7 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
         <div style={{ width: '1px', backgroundColor: 'var(--border-color)' }} />
 
         {/* Media */}
-        <div style={{ display: 'flex', gap: 4 }}>
+        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
           <button
             onClick={() => fileInputRef.current?.click()}
             style={{
@@ -275,6 +361,31 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
           >
             ▶️ Video
           </button>
+          <button
+            onClick={() => setShowGoogleDocsDialog(true)}
+            style={{
+              ...toolbarButtonStyle,
+              backgroundColor: '#4285f4',
+              color: 'white',
+              border: 'none'
+            }}
+            title="Link Google Docs"
+          >
+            📄 Google Docs
+          </button>
+          <button
+            onClick={createGoogleDoc}
+            style={{
+              ...toolbarButtonStyle,
+              backgroundColor: creatingGoogleDoc ? '#9ca3af' : '#34a853',
+              color: 'white',
+              border: 'none'
+            }}
+            disabled={creatingGoogleDoc}
+            title="Create New Google Doc"
+          >
+            {creatingGoogleDoc ? '⏳' : '➕'} New Doc
+          </button>
         </div>
 
         <div style={{ width: '1px', backgroundColor: 'var(--border-color)' }} />
@@ -297,7 +408,8 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
           borderBottom: '1px solid var(--border-color)',
           display: 'flex',
           gap: 8,
-          alignItems: 'center'
+          alignItems: 'center',
+          flexWrap: 'wrap'
         }}>
           <input
             type="url"
@@ -306,7 +418,8 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
             onChange={(e) => setLinkUrl(e.target.value)}
             onKeyDown={(e) => e.key === 'Enter' && insertLink()}
             style={{
-              flex: 1,
+              flex: '1 1 200px',
+              minWidth: '200px',
               padding: '8px',
               border: '1px solid var(--border-color)',
               borderRadius: 4,
@@ -329,6 +442,56 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
             onClick={() => {
               setShowLinkDialog(false)
               setLinkUrl('')
+            }}
+            style={toolbarButtonStyle}
+          >
+            Cancel
+          </button>
+        </div>
+      )}
+
+      {/* Google Docs Dialog */}
+      {showGoogleDocsDialog && (
+        <div style={{
+          padding: 12,
+          backgroundColor: '#e8f0fe',
+          borderBottom: '1px solid var(--border-color)',
+          display: 'flex',
+          gap: 8,
+          alignItems: 'center',
+          flexWrap: 'wrap'
+        }}>
+          <input
+            type="url"
+            placeholder="Paste Google Docs URL here..."
+            value={googleDocsUrl}
+            onChange={(e) => setGoogleDocsUrl(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && linkGoogleDoc()}
+            style={{
+              flex: '1 1 200px',
+              minWidth: '200px',
+              padding: '8px',
+              border: '1px solid var(--border-color)',
+              borderRadius: 4,
+              fontSize: '0.9em'
+            }}
+            autoFocus
+          />
+          <button
+            onClick={linkGoogleDoc}
+            style={{
+              ...toolbarButtonStyle,
+              backgroundColor: '#4285f4',
+              color: 'white',
+              border: 'none'
+            }}
+          >
+            Link Doc
+          </button>
+          <button
+            onClick={() => {
+              setShowGoogleDocsDialog(false)
+              setGoogleDocsUrl('')
             }}
             style={toolbarButtonStyle}
           >

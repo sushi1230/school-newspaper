@@ -5,9 +5,9 @@ const STORAGE_KEY = 'school-newspaper-settings'
 const defaultSettings = {
   theme: 'light', // light | dark | classic | modern
   colors: {
-    primary: '#1a1a1a',
-    secondary: '#333333',
-    accent: '#c41e3a',
+    primary: '#2d5016',
+    secondary: '#4a7c2c',
+    accent: '#6fba3c',
   },
   typography: {
     fontFamily: "Georgia, 'Times New Roman', serif",
@@ -26,8 +26,8 @@ const defaultSettings = {
     showCategoryTags: true,
   },
   featuredArticle: {
-    autoRotate: false,
-    rotationInterval: 10000, // 10 seconds in milliseconds
+    autoRotate: true,
+    rotationInterval: 12000, // 12 seconds in milliseconds - gives users time to read
   },
 }
 
@@ -36,7 +36,19 @@ function loadSettings() {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return defaultSettings
     const parsed = JSON.parse(raw)
-    return { ...defaultSettings, ...parsed }
+    const merged = {
+      ...defaultSettings,
+      ...parsed,
+      // Force green colors - don't use cached colors
+      colors: defaultSettings.colors,
+      typography: { ...defaultSettings.typography, ...(parsed.typography || {}) },
+      branding: { ...defaultSettings.branding, ...(parsed.branding || {}) },
+      modules: { ...defaultSettings.modules, ...(parsed.modules || {}) },
+      featuredArticle: { ...defaultSettings.featuredArticle, ...(parsed.featuredArticle || {}) },
+    }
+    // Always enable auto-rotate
+    merged.featuredArticle.autoRotate = true
+    return merged
   } catch {
     return defaultSettings
   }

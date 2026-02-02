@@ -22,21 +22,15 @@
   gap: 12px;
 }
 
-.preview-btn,
-.secondary {
+/* Button variants moved to Button.css */
+.preview-btn {
   background: white;
   color: var(--primary-color);
   border: 1px solid var(--border-color);
 }
 
-.preview-btn:hover,
-.secondary:hover {
+.preview-btn:hover {
   background: #f9fafb;
-}
-
-.primary {
-  background: var(--accent-color);
-  color: white;
 }
 
 .save-message {

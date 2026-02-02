@@ -1,108 +1,112 @@
 .article-card {
-  background-color: white;
-  border: none;
-  border-bottom: 1px solid var(--border-color);
+  background: white;
+  border: 1px solid var(--border-color);
+  border-top: 2px solid var(--forest-deep);
   overflow: hidden;
-  transition: all 0.2s ease;
+  transition: transform var(--transition-base),
+              box-shadow var(--transition-base),
+              border-color var(--transition-base);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   height: 100%;
-  padding-bottom: 20px;
+  box-shadow: none;
+  position: relative;
 }
 
 .article-card:hover {
-  background-color: #f9f9f9;
+  box-shadow: var(--shadow-lg);
+  transform: translateY(-4px);
+  border-top-color: var(--forest-medium);
 }
 
 .article-card:hover .article-title {
-  color: var(--accent-color);
+  color: var(--forest-rich);
 }
 
 .article-image {
   position: relative;
   height: 200px;
   overflow: hidden;
-  background-color: #f0f0f0;
+  background: var(--light-gray);
 }
 
 .article-image img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.4s ease, opacity 0.3s ease;
+  transition: opacity var(--transition-base), transform var(--transition-base);
 }
 
 .article-card:hover .article-image img {
-  transform: scale(1.05);
-  opacity: 0.9;
+  opacity: 0.92;
+  transform: scale(1.02);
 }
 
 .category-badge {
   position: absolute;
-  top: 12px;
-  left: 12px;
-  background-color: var(--primary-color);
-  color: white;
-  padding: 6px 12px;
-  font-family: 'Arial', sans-serif;
-  font-weight: 700;
+  top: var(--space-sm);
+  left: var(--space-sm);
+  background: var(--forest-deep);
+  color: var(--pure-white);
+  padding: var(--space-xs) var(--space-sm);
+  font-family: var(--font-body);
+  font-weight: 600;
   text-transform: uppercase;
-  font-size: 0.7em;
-  letter-spacing: 0.8px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  font-size: var(--font-size-xs);
+  letter-spacing: 0.08em;
+  box-shadow: none;
+  border-radius: 0;
+  border: none;
 }
 
 .article-content {
-  padding: 16px 0;
+  padding: var(--space-sm) var(--space-md) var(--space-md);
   flex: 1;
   display: flex;
   flex-direction: column;
 }
 
 .article-title {
-  font-size: 1.25em;
+  font-size: var(--font-size-lg);
   font-weight: 700;
-  margin-bottom: 10px;
-  color: var(--primary-color);
-  line-height: 1.3;
+  margin-bottom: var(--space-sm);
+  color: var(--charcoal);
+  line-height: 1.35;
   word-wrap: break-word;
   overflow-wrap: break-word;
-  transition: color 0.2s ease;
+  transition: color var(--transition-base);
+  font-family: var(--font-display);
+  letter-spacing: -0.02em;
 }
 
 .article-excerpt {
-  font-size: 0.95em;
+  font-size: var(--font-size-sm);
   line-height: 1.6;
-  color: #555;
-  margin-bottom: 12px;
+  color: var(--charcoal-light);
+  margin-bottom: var(--space-sm);
   word-wrap: break-word;
   overflow-wrap: break-word;
   flex: 1;
+  font-family: var(--font-body);
 }
 
 .article-footer {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-family: 'Arial', sans-serif;
-  font-size: 0.8em;
-  color: #888;
-  padding-top: 12px;
-  border-top: 1px solid #e5e5e5;
+  font-family: var(--font-body);
+  font-size: var(--font-size-xs);
+  color: var(--charcoal-light);
+  padding-top: var(--space-sm);
+  border-top: 1px solid var(--border-color);
+  font-weight: 400;
+  letter-spacing: 0;
 }
 
 .article-author {
   font-weight: 600;
-  color: #666;
+  color: var(--charcoal);
 }
 
-@media (max-width: 480px) {
-  .article-content {
-    padding: 15px;
-  }
-
-  .article-title {
-    font-size: 1.15em;
-  }
-}
+/* Fluid typography handles font scaling automatically - no media queries needed */

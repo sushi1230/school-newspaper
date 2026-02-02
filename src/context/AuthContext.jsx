@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { auth, signInWithGoogle, signOutUser, onAuthStateChanged } from '../firebase'
+import { signInWithGoogle, signOutUser, onAuthStateChanged } from '../api/firebase/auth'
 
 const STORAGE_KEY = 'school-newspaper-role'
 const AuthContext = createContext({ 
@@ -20,7 +20,7 @@ export function AuthProvider({ children }) {
     const unsubscribe = onAuthStateChanged((firebaseUser) => {
       setUser(firebaseUser)
       setLoading(false)
-      
+
       // If user is authenticated, try to get their role from Firestore
       if (firebaseUser) {
         // In real implementation, fetch role from Firestore
@@ -31,12 +31,6 @@ export function AuthProvider({ children }) {
         setRole('reader')
       }
     })
-
-    // If Firebase isn't configured, set loading to false immediately
-    if (!auth) {
-      setLoading(false)
-      setUser(null)
-    }
 
     return () => unsubscribe()
   }, [])

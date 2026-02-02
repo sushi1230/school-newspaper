@@ -1,0 +1,158 @@
+/* Mobile Navigation Overlay */
+.mobile-nav-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+  animation: fadeIn var(--transition-base) ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Mobile Navigation Drawer */
+.mobile-nav-drawer {
+  position: fixed;
+  top: 0;
+  right: -100%;
+  width: 280px;
+  max-width: 85vw;
+  height: 100vh;
+  background: var(--pure-white);
+  box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
+  transition: right var(--transition-base);
+  z-index: 1000;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.mobile-nav-drawer.open {
+  right: 0;
+}
+
+/* Header with close button */
+.mobile-nav-header {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  padding: var(--space-md);
+  border-bottom: 1px solid var(--border-color);
+}
+
+.mobile-nav-close {
+  background: none;
+  border: none;
+  padding: var(--space-xs);
+  color: var(--text-color);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: background-color var(--transition-fast);
+}
+
+.mobile-nav-close:hover {
+  background-color: var(--light-gray);
+}
+
+.mobile-nav-close:focus {
+  outline: 2px solid var(--forest-medium);
+  outline-offset: 2px;
+}
+
+/* Navigation links */
+.mobile-nav-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  flex: 1;
+}
+
+.mobile-nav-links li {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.mobile-nav-links li:last-child {
+  border-bottom: none;
+}
+
+.mobile-nav-links a {
+  display: block;
+  padding: var(--space-md) var(--space-lg);
+  color: var(--text-color);
+  text-decoration: none;
+  font-family: var(--font-body);
+  font-size: var(--font-size-base);
+  font-weight: 500;
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+  position: relative;
+}
+
+.mobile-nav-links a:hover {
+  background-color: var(--off-white);
+  color: var(--forest-deep);
+}
+
+.mobile-nav-links a:focus {
+  outline: 2px solid var(--forest-medium);
+  outline-offset: -2px;
+}
+
+.mobile-nav-links a::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background-color: var(--forest-deep);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--transition-fast);
+}
+
+.mobile-nav-links a:hover::before {
+  transform: scaleX(1);
+}
+
+/* Divider for role-based sections */
+.mobile-nav-divider {
+  height: var(--space-sm);
+  background-color: var(--light-gray);
+  border-bottom: none !important;
+}
+
+/* Scrollbar styling */
+.mobile-nav-drawer::-webkit-scrollbar {
+  width: 6px;
+}
+
+.mobile-nav-drawer::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.mobile-nav-drawer::-webkit-scrollbar-thumb {
+  background: var(--sage-light);
+  border-radius: 3px;
+}
+
+.mobile-nav-drawer::-webkit-scrollbar-thumb:hover {
+  background: var(--forest-rich);
+}
+
+/* Ensure proper touch targets (48x48px minimum) */
+@media (max-width: 768px) {
+  .mobile-nav-links a {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+  }
+}

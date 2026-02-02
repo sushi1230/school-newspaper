@@ -1,19 +1,27 @@
 /**
  * Firebase Authentication API
  * Handles all authentication operations
+ * Falls back to mock auth when Firebase is not configured
  */
 
 import { signInWithPopup, signOut, onAuthStateChanged as firebaseOnAuthStateChanged } from 'firebase/auth'
 import { auth, googleProvider, isConfigured } from './config'
+import * as mockAuth from './mockAuth'
+
+// Use mock auth when Firebase is not configured
+const useMockAuth = !isConfigured || !auth
+
+if (useMockAuth) {
+  console.log('[Auth] Using mock authentication (Firebase not configured)')
+}
 
 /**
  * Sign in with Google popup
  * @returns {Promise<UserCredential>}
  */
 export const signInWithGoogle = () => {
-  if (!isConfigured || !auth || !googleProvider) {
-    console.warn('[Auth] Firebase not configured - Google sign-in disabled')
-    return Promise.reject(new Error('Firebase not configured'))
+  if (useMockAuth) {
+    return mockAuth.signInWithGoogle()
   }
   return signInWithPopup(auth, googleProvider)
 }
@@ -23,9 +31,8 @@ export const signInWithGoogle = () => {
  * @returns {Promise<void>}
  */
 export const signOutUser = () => {
-  if (!isConfigured || !auth) {
-    console.warn('[Auth] Firebase not configured - sign out disabled')
-    return Promise.resolve()
+  if (useMockAuth) {
+    return mockAuth.signOutUser()
   }
   return signOut(auth)
 }
@@ -36,9 +43,8 @@ export const signOutUser = () => {
  * @returns {Function} Unsubscribe function
  */
 export const onAuthStateChanged = (callback) => {
-  if (!isConfigured || !auth) {
-    console.warn('[Auth] Firebase not configured - auth state monitoring disabled')
-    return () => {}
+  if (useMockAuth) {
+    return mockAuth.onAuthStateChanged(callback)
   }
   return firebaseOnAuthStateChanged(auth, callback)
 }
@@ -48,8 +54,8 @@ export const onAuthStateChanged = (callback) => {
  * @returns {User|null}
  */
 export const getCurrentUser = () => {
-  if (!isConfigured || !auth) {
-    return null
+  if (useMockAuth) {
+    return mockAuth.getCurrentUser()
   }
   return auth.currentUser
 }

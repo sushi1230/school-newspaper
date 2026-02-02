@@ -1,3 +1,5 @@
+@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500;600;700;800;900&family=DM+Sans:wght@400;500;600;700&display=swap');
+
 * {
   margin: 0;
   padding: 0;
@@ -5,16 +7,79 @@
 }
 
 :root {
-  font-family: 'Georgia', 'Times New Roman', serif;
-  line-height: 1.6;
-  font-weight: 400;
+  /* Clean Green, Black, White Palette */
+  --forest-deep: #1a4d2e;
+  --forest-rich: #2d6a3f;
+  --forest-medium: #3d8450;
+  --sage-light: #a8c5ae;
+  --pure-white: #ffffff;
+  --off-white: #f8f9fa;
+  --light-gray: #e9ecef;
+  --charcoal: #1a1a1a;
+  --charcoal-light: #4a4a4a;
 
-  --primary-color: #1a1a1a;
-  --secondary-color: #333;
-  --accent-color: #c41e3a;
-  --text-color: #333;
-  --light-gray: #f4f4f4;
-  --border-color: #ddd;
+  /* Design System Colors */
+  --primary-color: var(--forest-deep);
+  --secondary-color: var(--forest-rich);
+  --accent-color: var(--forest-medium);
+  --text-color: var(--charcoal);
+  --text-light: var(--charcoal-light);
+  --border-color: #dee2e6;
+  --border-accent: var(--sage-light);
+
+  /* Semantic Color Tokens */
+  --color-surface: var(--pure-white);
+  --color-surface-elevated: var(--off-white);
+  --color-border-subtle: var(--border-color);
+  --color-border-emphasis: var(--forest-deep);
+  --color-text-primary: var(--charcoal);
+  --color-text-secondary: var(--charcoal-light);
+
+  /* Typography */
+  --font-display: 'Playfair Display', Georgia, serif;
+  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+
+  /* Fluid Typography Scale */
+  --font-size-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
+  --font-size-sm: clamp(0.875rem, 0.8rem + 0.375vw, 1rem);
+  --font-size-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
+  --font-size-lg: clamp(1.125rem, 1rem + 0.625vw, 1.375rem);
+  --font-size-xl: clamp(1.375rem, 1.2rem + 0.875vw, 1.75rem);
+  --font-size-2xl: clamp(1.75rem, 1.5rem + 1.25vw, 2.5rem);
+  --font-size-3xl: clamp(2.5rem, 2rem + 2.5vw, 3.5rem);
+
+  /* Spacing Scale */
+  --space-xs: 8px;
+  --space-sm: 16px;
+  --space-md: 24px;
+  --space-lg: 32px;
+  --space-xl: 48px;
+  --space-2xl: 64px;
+
+  /* Container System */
+  --container-wide: 1400px;
+  --container-primary: 1280px;
+  --container-narrow: 1200px;
+  --container-padding: 24px;
+
+  /* Standardized Breakpoints */
+  --breakpoint-sm: 640px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+
+  /* Shadow Scale */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow-base: 0 1px 3px rgba(0, 0, 0, 0.1);
+  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
+  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
+  --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.15);
+  --shadow-hover: 0 4px 12px rgba(26, 77, 46, 0.15);
+
+  /* Transition Tokens */
+  --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-base: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 350ms cubic-bezier(0.4, 0, 0.2, 1);
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -24,9 +89,12 @@
 
 body {
   margin: 0;
-  background-color: #fff;
+  background: var(--pure-white);
   color: var(--text-color);
   min-width: 320px;
+  font-family: var(--font-body);
+  line-height: 1.6;
+  letter-spacing: 0;
 }
 
 /* THEME PRESETS (applied via body[data-theme]) */
@@ -61,58 +129,71 @@ body[data-theme="spring"] {
 }
 
 a {
-  color: var(--primary-color);
+  color: var(--forest-deep);
   text-decoration: none;
-  transition: color 0.3s ease;
+  transition: all var(--transition-base);
   word-wrap: break-word;
   overflow-wrap: break-word;
+  position: relative;
 }
 
 a:hover {
-  color: var(--accent-color);
+  color: var(--forest-rich);
 }
 
 a:focus {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
+  outline: 2px solid var(--forest-medium);
+  outline-offset: 3px;
+  border-radius: 2px;
 }
 
-button {
-  border-radius: 4px;
-  border: none;
-  padding: 0.8em 1.5em;
-  font-size: 1em;
-  font-weight: 600;
-  font-family: 'Arial', sans-serif;
-  background-color: var(--accent-color);
-  color: white;
-  cursor: pointer;
-  transition: background-color 0.3s ease, transform 0.2s ease;
-}
+/* Button styles moved to ./components/Button.css for centralized management */
 
-button:hover:not(:disabled) {
-  background-color: #a01829;
-  transform: translateY(-1px);
-}
-
-button:focus {
-  outline: 2px solid var(--accent-color);
-  outline-offset: 2px;
-}
-
-button:active:not(:disabled) {
-  transform: translateY(0);
-}
-
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-h1, h2, h3 {
-  font-family: 'Georgia', 'Times New Roman', serif;
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.15;
+  color: var(--primary-color);
+  letter-spacing: -0.01em;
+  margin-top: 0;
+}
+
+h1 {
+  font-size: var(--font-size-3xl);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: var(--font-size-2xl);
+  font-weight: 700;
+}
+
+h3 {
+  font-size: var(--font-size-xl);
+  font-weight: 600;
+}
+
+h4 {
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+h5 {
+  font-size: var(--font-size-base);
+  font-weight: 600;
+}
+
+h6 {
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+p {
+  font-family: var(--font-body);
+  line-height: 1.8;
+  margin-bottom: 1.2em;
+  color: var(--text-color);
 }
 
 /* Poll styles */
@@ -181,15 +262,7 @@ h1, h2, h3 {
   margin-top: 4px;
 }
 
-.poll .secondary {
-  background: transparent;
-  color: var(--primary-color);
-  border: 1px solid var(--border-color);
-}
-
-.poll .danger {
-  background: #b00020;
-}
+/* Poll button variants handled by Button.css */
 
 /* Donation box */
 .donation-box {
@@ -208,13 +281,7 @@ h1, h2, h3 {
   margin-bottom: 12px;
 }
 
-.donate-button {
-  display: inline-block;
-  background: var(--accent-color);
-  color: #fff;
-  padding: 10px 16px;
-  border-radius: 6px;
-}
+/* Donate button handled by Button.css */
 
 /* Utility: section header with control(s) on the right */
 .section-header {
@@ -225,6 +292,4 @@ h1, h2, h3 {
   margin-bottom: 20px;
 }
 
-.shuffle-button {
-  padding: 8px 14px;
-}
+/* Shuffle button handled by Button.css */
