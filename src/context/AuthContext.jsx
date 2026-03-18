@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { signInWithGoogle, signInWithEmailAndPassword, signOutUser, onAuthStateChanged, getUserRole } from '../api/firebase/auth'
+import { signInWithGoogle, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOutUser, onAuthStateChanged, getUserRole } from '../api/firebase/auth'
 import { authLogger } from '../utils/logger'
 
 const AuthContext = createContext({
@@ -97,6 +97,7 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(async (firebaseUser) => {
+      setLoading(true)
       setUser(firebaseUser)
 
       // Fetch role from Firestore or localStorage when user authenticates
@@ -129,6 +130,16 @@ export function AuthProvider({ children }) {
       // Role will be fetched from Firestore/localStorage after authentication
     } catch (error) {
       authLogger.error('Email/password sign in failed', error)
+      throw error
+    }
+  }
+
+  const signUpWithEmail = async (email, password) => {
+    try {
+      await createUserWithEmailAndPassword(email, password)
+      // Role will be fetched after authentication state updates
+    } catch (error) {
+      authLogger.error('Email/password sign up failed', error)
       throw error
     }
   }
@@ -178,11 +189,12 @@ export function AuthProvider({ children }) {
 
   const value = useMemo(() => ({
     role,
-    setRole, // Simple local state setter (for demo role dropdown when not logged in)
+    setRole,
     user,
     loading,
     signIn,
     signInWithEmail,
+    signUpWithEmail,
     signOut,
     updateUserRole
   }), [role, user, loading])

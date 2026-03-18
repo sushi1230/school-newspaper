@@ -1,44 +1,13 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
+import { collection, addDoc, getDocs, updateDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore'
+import { db } from '../api/firebase'
+import { useAuth } from '../context/AuthContext'
 import googleDocsService from '../services/googleDocsService'
 
-const seedArticles = [
-  {
-    id: 'gdoc-1',
-    title: 'School Board Meeting – Budget Discussion',
-    authorEmail: 'sarah.johnson@school.edu',
-    status: 'in_progress',
-    createdAt: '2025-01-20',
-    googleDocId: '1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms',
-    googleDocLink: 'https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit',
-    lastSynced: null,
-    content: ''
-  },
-  {
-    id: 'gdoc-2',
-    title: 'Winter Sports Season Preview',
-    authorEmail: 'emma.rodriguez@school.edu',
-    status: 'draft',
-    createdAt: '2025-01-22',
-    googleDocId: '1mNOCdZTf97eReBdEA2ARpTxT5mpOZVqWzMk3JVfYT9wQiEOB2IGZ3Cu8NeIpJ',
-    googleDocLink: 'https://docs.google.com/document/d/1mNOCdZTf97eReBdEA2ARpTxT5mpOZVqWzMk3JVfYT9wQiEOB2IGZ3Cu8NeIpJ/edit',
-    lastSynced: null,
-    content: ''
-  },
-  {
-    id: 'gdoc-3',
-    title: 'Student Council Election Coverage',
-    authorEmail: 'david.kim@school.edu',
-    status: 'draft',
-    createdAt: '2025-01-25',
-    googleDocId: null,
-    googleDocLink: null,
-    lastSynced: null,
-    content: ''
-  }
-]
-
 function GoogleDriveIntegration() {
-  const [articles, setArticles] = useState(seedArticles)
+  const { user } = useAuth()
+  const [articles, setArticles] = useState([])
+  const [loading, setLoading] = useState(true)
   const [creatingDoc, setCreatingDoc] = useState(false)
   const [syncingId, setSyncingId] = useState(null)
   const [linkingId, setLinkingId] = useState(null)
@@ -48,7 +17,7 @@ function GoogleDriveIntegration() {
   const [shareRole, setShareRole] = useState('writer')
   const [newTitle, setNewTitle] = useState('')
   const [showNewForm, setShowNewForm] = useState(false)
-  const [toast, setToast] = useState(null) // { msg, type: 'success'|'error' }
+  const [toast, setToast] = useState(null)
   const [error, setError] = useState(null)
 
   function showToast(msg, type = 'success') {
@@ -56,27 +25,36 @@ function GoogleDriveIntegration() {
     setTimeout(() => setToast(null), 3000)
   }
 
-  // ── Create new article + doc ─────────────────────────────────────────────
+  // Load articles from Firestore
+  useEffect(() => {
+    if (!db) { setLoading(false); return }
+    getDocs(query(collection(db, 'gdoc_articles'), orderBy('createdAt', 'desc')))
+      .then(snap => {
+        setArticles(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
+
+  // Create new article + Google Doc
   async function handleCreateDoc() {
     if (!newTitle.trim()) { setError('Enter a title first.'); return }
     setCreatingDoc(true)
     setError(null)
     try {
       const { docId, link } = await googleDocsService.createArticleDoc(newTitle.trim())
-      setArticles(prev => [
-        {
-          id: 'gdoc-' + Date.now(),
-          title: newTitle.trim(),
-          authorEmail: 'you@school.edu',
-          status: 'draft',
-          createdAt: new Date().toISOString().slice(0, 10),
-          googleDocId: docId,
-          googleDocLink: link,
-          lastSynced: null,
-          content: ''
-        },
-        ...prev
-      ])
+      const data = {
+        title: newTitle.trim(),
+        authorEmail: user?.email || '',
+        status: 'draft',
+        createdAt: serverTimestamp(),
+        googleDocId: docId,
+        googleDocLink: link,
+        lastSynced: null,
+        content: ''
+      }
+      const ref = db ? await addDoc(collection(db, 'gdoc_articles'), data) : { id: 'local-' + Date.now() }
+      setArticles(prev => [{ id: ref.id, ...data, createdAt: new Date().toISOString().slice(0, 10) }, ...prev])
       setNewTitle('')
       setShowNewForm(false)
       showToast('Google Doc created and linked.')
@@ -87,16 +65,18 @@ function GoogleDriveIntegration() {
     }
   }
 
-  // ── Sync doc → article ───────────────────────────────────────────────────
+  // Sync Google Doc content → Firestore article
   async function handleSync(article) {
     setSyncingId(article.id)
     setError(null)
     try {
-      await googleDocsService.syncDocToArticle(article.googleDocId, article.id)
+      const { success, title } = await googleDocsService.syncDocToArticle(article.googleDocId, article.id)
+      const synced = new Date().toLocaleString()
+      if (db && !article.id.startsWith('local-')) {
+        await updateDoc(doc(db, 'gdoc_articles', article.id), { lastSynced: synced, googleDocTitle: title })
+      }
       setArticles(prev => prev.map(a =>
-        a.id === article.id
-          ? { ...a, lastSynced: new Date().toLocaleString(), content: 'Synced content from Google Docs.' }
-          : a
+        a.id === article.id ? { ...a, lastSynced: synced } : a
       ))
       showToast(`Synced "${article.title}"`)
     } catch (err) {
@@ -106,7 +86,7 @@ function GoogleDriveIntegration() {
     }
   }
 
-  // ── Share doc ────────────────────────────────────────────────────────────
+  // Share Google Doc with someone
   async function handleShare(article) {
     if (!shareEmail.trim()) { setError('Enter an email.'); return }
     setError(null)
@@ -121,14 +101,16 @@ function GoogleDriveIntegration() {
     }
   }
 
-  // ── Link existing doc ────────────────────────────────────────────────────
-  function handleLink(article) {
+  // Link an existing Google Doc by URL or ID
+  async function handleLink(article) {
     const raw = linkInput.trim()
     if (!raw) { setError('Paste a Doc ID or URL.'); return }
-    // Extract doc ID from a full URL if pasted
     const match = raw.match(/\/document\/d\/([^/]+)/)
     const docId = match ? match[1] : raw
     const link = `https://docs.google.com/document/d/${docId}/edit`
+    if (db && !article.id.startsWith('local-')) {
+      await updateDoc(doc(db, 'gdoc_articles', article.id), { googleDocId: docId, googleDocLink: link })
+    }
     setArticles(prev => prev.map(a =>
       a.id === article.id ? { ...a, googleDocId: docId, googleDocLink: link } : a
     ))
@@ -140,29 +122,18 @@ function GoogleDriveIntegration() {
   return (
     <div style={{ display: 'grid', gap: 20 }}>
 
-      {/* Toast notification */}
       {toast && (
         <div style={{
-          padding: '10px 16px',
-          borderRadius: 6,
+          padding: '10px 16px', borderRadius: 6,
           backgroundColor: toast.type === 'success' ? 'var(--success-color)' : 'var(--error-color)',
-          color: 'white',
-          fontSize: 14,
-          fontWeight: 600
+          color: 'white', fontSize: 14, fontWeight: 600
         }}>
           {toast.type === 'success' ? '✓' : '✗'} {toast.msg}
         </div>
       )}
 
-      {/* Error */}
       {error && (
-        <div style={{
-          padding: '10px 16px',
-          borderRadius: 6,
-          backgroundColor: 'var(--error-color)',
-          color: 'white',
-          fontSize: 14
-        }}>
+        <div style={{ padding: '10px 16px', borderRadius: 6, backgroundColor: 'var(--error-color)', color: 'white', fontSize: 14 }}>
           {error}
         </div>
       )}
@@ -194,7 +165,7 @@ function GoogleDriveIntegration() {
                 onChange={e => setNewTitle(e.target.value)}
                 onKeyDown={e => e.key === 'Enter' && handleCreateDoc()}
                 placeholder="e.g. Spring Dance Recap"
-                style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border-color)', fontSize: 14 }}
+                style={{ width: '100%', padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border-color)', fontSize: 14, backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)', boxSizing: 'border-box' }}
               />
             </div>
             <button className="primary" style={{ fontSize: 13, padding: '8px 14px' }} disabled={creatingDoc} onClick={handleCreateDoc}>
@@ -212,7 +183,8 @@ function GoogleDriveIntegration() {
         <h4 style={{ margin: 0, marginBottom: 10 }}>How It Works</h4>
         <div style={{ display: 'grid', gap: 6, fontSize: 14, color: 'var(--text-secondary)' }}>
           {[
-            'Click "+ New Article Doc" to create a Google Doc and an article entry.',
+            'Sign in with Google to enable doc creation and sharing.',
+            'Click "+ New Article Doc" to create a Google Doc and save it here.',
             'Edit the article in Google Docs — share it with teammates for live collaboration.',
             'Click "Sync" to pull the latest content back into the website.',
             'When ready, an editor can publish it from the Editorial Dashboard.'
@@ -231,7 +203,11 @@ function GoogleDriveIntegration() {
           <h4 style={{ margin: 0 }}>Articles ({articles.length})</h4>
         </div>
 
-        {articles.length === 0 && (
+        {loading && (
+          <p style={{ textAlign: 'center', padding: 32, color: 'var(--text-secondary)', margin: 0 }}>Loading…</p>
+        )}
+
+        {!loading && articles.length === 0 && (
           <p style={{ textAlign: 'center', padding: 32, color: 'var(--text-secondary)', margin: 0 }}>
             No articles yet. Create your first one above.
           </p>
@@ -240,12 +216,11 @@ function GoogleDriveIntegration() {
         <div style={{ display: 'grid' }}>
           {articles.map(article => (
             <div key={article.id} style={{ padding: '14px 20px', borderBottom: '1px solid var(--border-color)' }}>
-              {/* Title row */}
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
                 <h5 style={{ margin: 0, fontSize: 15 }}>{article.title}</h5>
                 {article.googleDocId && (
                   <span style={{ fontSize: 11, padding: '2px 6px', backgroundColor: 'var(--success-color)', color: 'white', borderRadius: 4, fontWeight: 'bold' }}>
-                    📄 Linked
+                    Linked
                   </span>
                 )}
                 <span style={{ fontSize: 11, padding: '2px 6px', border: '1px solid var(--border-color)', borderRadius: 4, color: 'var(--text-secondary)' }}>
@@ -253,21 +228,21 @@ function GoogleDriveIntegration() {
                 </span>
               </div>
 
-              {/* Meta */}
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 10 }}>
-                By {article.authorEmail} • Created {article.createdAt}
+                {article.authorEmail && <>By {article.authorEmail} • </>}
+                Created {typeof article.createdAt === 'string' ? article.createdAt : new Date().toLocaleDateString()}
                 {article.lastSynced && <> • Synced {article.lastSynced}</>}
               </div>
 
-              {/* Inline share form */}
+              {/* Share form */}
               {shareId === article.id && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 10, padding: '10px 0', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)' }}>
                   <div style={{ flex: '1 1 180px' }}>
                     <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 2 }}>Email</label>
                     <input type="email" value={shareEmail} onChange={e => setShareEmail(e.target.value)} placeholder="name@school.edu"
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: 4, border: '1px solid var(--border-color)', fontSize: 13 }} />
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: 4, border: '1px solid var(--border-color)', fontSize: 13, backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }} />
                   </div>
-                  <div style={{ width: 100 }}>
+                  <div style={{ width: 110 }}>
                     <label style={{ display: 'block', fontSize: 12, color: 'var(--text-secondary)', marginBottom: 2 }}>Role</label>
                     <select value={shareRole} onChange={e => setShareRole(e.target.value)}
                       style={{ width: '100%', padding: '6px 8px', borderRadius: 4, border: '1px solid var(--border-color)', fontSize: 13 }}>
@@ -281,7 +256,7 @@ function GoogleDriveIntegration() {
                 </div>
               )}
 
-              {/* Inline link-doc form */}
+              {/* Link doc form */}
               {linkingId === article.id && (
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'flex-end', marginBottom: 10, padding: '10px 0', borderTop: '1px solid var(--border-color)', borderBottom: '1px solid var(--border-color)' }}>
                   <div style={{ flex: '1 1 280px' }}>
@@ -289,34 +264,34 @@ function GoogleDriveIntegration() {
                       Paste Google Doc URL or ID
                     </label>
                     <input type="text" value={linkInput} onChange={e => setLinkInput(e.target.value)} placeholder="https://docs.google.com/document/d/…/edit"
-                      style={{ width: '100%', padding: '6px 8px', borderRadius: 4, border: '1px solid var(--border-color)', fontSize: 13 }} />
+                      style={{ width: '100%', padding: '6px 8px', borderRadius: 4, border: '1px solid var(--border-color)', fontSize: 13, backgroundColor: 'var(--bg-primary)', color: 'var(--text-primary)' }} />
                   </div>
                   <button className="primary" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => handleLink(article)}>Link</button>
                   <button className="secondary" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => { setLinkingId(null); setLinkInput('') }}>Cancel</button>
                 </div>
               )}
 
-              {/* Action buttons */}
+              {/* Actions */}
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {article.googleDocId ? (
                   <>
                     <a href={article.googleDocLink} target="_blank" rel="noopener noreferrer" className="primary"
                       style={{ fontSize: 12, padding: '6px 12px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
-                      📝 Open Doc
+                      Open Doc
                     </a>
                     <button className="secondary" style={{ fontSize: 12 }} disabled={syncingId === article.id} onClick={() => handleSync(article)}>
-                      {syncingId === article.id ? '🔄 Syncing…' : '🔄 Sync'}
+                      {syncingId === article.id ? 'Syncing…' : 'Sync'}
                     </button>
                     {shareId !== article.id && (
                       <button className="secondary" style={{ fontSize: 12 }} onClick={() => { setShareId(article.id); setError(null) }}>
-                        👥 Share
+                        Share
                       </button>
                     )}
                   </>
                 ) : (
                   linkingId !== article.id && (
                     <button className="secondary" style={{ fontSize: 12 }} onClick={() => { setLinkingId(article.id); setError(null) }}>
-                      🔗 Link Doc
+                      Link Doc
                     </button>
                   )
                 )}
