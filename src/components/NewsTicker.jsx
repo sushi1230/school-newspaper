@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 
 /**
  * NewsTicker - Scrolling news ticker like Cleveland Clarion
@@ -110,7 +111,7 @@ export function SubtleNewsTicker({ items = [] }) {
 
   return (
     <div style={{
-      backgroundColor: '#f3f4f6',
+      backgroundColor: 'var(--bg-secondary)',
       borderTop: '1px solid var(--border-color)',
       borderBottom: '1px solid var(--border-color)',
       padding: '10px 0',
@@ -126,7 +127,7 @@ export function SubtleNewsTicker({ items = [] }) {
       }}>
         <span style={{
           fontWeight: '700',
-          color: '#374151',
+          color: 'var(--text-primary)',
           flexShrink: 0
         }}>
           Recent Updates:
@@ -138,11 +139,11 @@ export function SubtleNewsTicker({ items = [] }) {
           overflow: 'hidden'
         }}>
           {items.slice(0, 3).map((item, index) => (
-            <a
+            <Link
               key={index}
-              href={`/article/${item.id}`}
+              to={`/article/${item.id}`}
               style={{
-                color: '#2563eb',
+                color: 'var(--accent-color)',
                 textDecoration: 'none',
                 whiteSpace: 'nowrap',
                 overflow: 'hidden',
@@ -150,7 +151,7 @@ export function SubtleNewsTicker({ items = [] }) {
               }}
             >
               {item.title}
-            </a>
+            </Link>
           ))}
         </div>
       </div>

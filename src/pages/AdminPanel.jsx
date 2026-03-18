@@ -2,6 +2,9 @@ import { RequireRole } from '../context/AuthContext'
 import SettingsPanel from '../components/SettingsPanel'
 import AnalyticsDashboard from '../components/AnalyticsDashboard'
 import LayoutManager from '../components/LayoutManager'
+import ContentManager from '../components/ContentManager'
+import StaffManager from '../components/StaffManager'
+import SheetsManager from '../components/SheetsManager'
 import { Link } from 'react-router-dom'
 import { useState } from 'react'
 
@@ -9,9 +12,10 @@ function AdminPanel() {
   const [activeTab, setActiveTab] = useState('overview')
 
   const quickLinks = [
+    { title: 'Content Management', path: '#content', icon: '📝', description: 'Publish and manage articles' },
+    { title: 'Team Management', path: '#team', icon: '👥', description: 'Manage staff members and roles' },
     { title: 'Media Manager', path: '/admin/media', icon: '🖼️', description: 'Upload and manage images, videos, and documents' },
     { title: 'Article Admin', path: '/editor', icon: '📰', description: 'Create and edit articles' },
-    { title: 'Staff Manager', path: '/editor', icon: '👥', description: 'Manage staff members and roles' },
     { title: 'Settings', path: '#settings', icon: '⚙️', description: 'Configure site theme and modules' }
   ]
 
@@ -47,6 +51,36 @@ function AdminPanel() {
             📊 Overview
           </button>
           <button
+            onClick={() => setActiveTab('content')}
+            style={{
+              padding: '12px 24px',
+              background: activeTab === 'content' ? 'var(--accent-color)' : 'transparent',
+              color: activeTab === 'content' ? 'white' : 'var(--primary-color)',
+              border: 'none',
+              borderBottom: activeTab === 'content' ? '3px solid var(--accent-color)' : 'none',
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: '1em'
+            }}
+          >
+            📝 Content Management
+          </button>
+          <button
+            onClick={() => setActiveTab('team')}
+            style={{
+              padding: '12px 24px',
+              background: activeTab === 'team' ? 'var(--accent-color)' : 'transparent',
+              color: activeTab === 'team' ? 'white' : 'var(--primary-color)',
+              border: 'none',
+              borderBottom: activeTab === 'team' ? '3px solid var(--accent-color)' : 'none',
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: '1em'
+            }}
+          >
+            👥 Team Management
+          </button>
+          <button
             onClick={() => setActiveTab('analytics')}
             style={{
               padding: '12px 24px',
@@ -75,6 +109,21 @@ function AdminPanel() {
             }}
           >
             🎨 Layout Manager
+          </button>
+          <button
+            onClick={() => setActiveTab('sheets')}
+            style={{
+              padding: '12px 24px',
+              background: activeTab === 'sheets' ? 'var(--accent-color)' : 'transparent',
+              color: activeTab === 'sheets' ? 'white' : 'var(--primary-color)',
+              border: 'none',
+              borderBottom: activeTab === 'sheets' ? '3px solid var(--accent-color)' : 'none',
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: '1em'
+            }}
+          >
+            📊 Google Sheets
           </button>
           <button
             onClick={() => setActiveTab('settings')}
@@ -110,7 +159,7 @@ function AdminPanel() {
                   style={{
                     textDecoration: 'none',
                     padding: '24px',
-                    backgroundColor: 'white',
+                    backgroundColor: 'var(--bg-secondary)',
                     border: '2px solid var(--border-color)',
                     borderRadius: '8px',
                     transition: 'all 0.2s',
@@ -128,7 +177,7 @@ function AdminPanel() {
                   }}
                 >
                   <div style={{ fontSize: '40px', marginBottom: '16px' }}>{link.icon}</div>
-                  <h3 style={{ margin: '0 0 8px 0', color: '#1f2937', fontSize: '1.3em' }}>{link.title}</h3>
+                  <h3 style={{ margin: '0 0 8px 0', color: 'var(--text-primary)', fontSize: '1.3em' }}>{link.title}</h3>
                   <p style={{ margin: 0, fontSize: '0.95em', color: 'var(--text-secondary)' }}>
                     {link.description}
                   </p>
@@ -145,7 +194,10 @@ function AdminPanel() {
           </div>
         )}
 
+        {activeTab === 'content' && <ContentManager />}
+        {activeTab === 'team' && <StaffManager />}
         {activeTab === 'analytics' && <AnalyticsDashboard />}
+        {activeTab === 'sheets' && <SheetsManager />}
         {activeTab === 'layout' && <LayoutManager />}
         {activeTab === 'settings' && <SettingsPanel />}
       </main>

@@ -1,6 +1,7 @@
 import './ArticleCard.css'
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
+import PropTypes from 'prop-types'
 
 function ArticleCard({ article }) {
   const navigate = useNavigate()
@@ -29,16 +30,36 @@ function ArticleCard({ article }) {
   }
 
   return (
-    <article className="article-card">
+    <article
+      className="article-card"
+      onClick={handleOpen}
+      role="link"
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          handleOpen()
+        }
+      }}
+      aria-label={`Read article: ${article.title}${article.category ? ` in ${article.category}` : ''}`}
+    >
       <div className="article-image">
-        <img src={article.image} alt={article.title} />
-        <span className="category-badge">{article.category}</span>
+        <img
+          src={article.image}
+          alt={article.imageAlt || `Featured image for ${article.title}`}
+          loading="lazy"
+        />
+        {article.category && (
+          <span className="category-badge" aria-label={`Category: ${article.category}`}>
+            {article.category}
+          </span>
+        )}
       </div>
       <div className="article-content">
-        <h3 className="article-title" onClick={handleOpen} style={{ cursor: 'pointer' }}>{article.title}</h3>
+        <h3 className="article-title">{article.title}</h3>
         <p className="article-excerpt">{article.excerpt}</p>
         <div className="article-footer">
-          <span className="article-author">
+          <span className="article-author" aria-label="Article contributors">
             {(() => {
               const writers = article.writers || article.authors || []
               const editors = article.editors || []
@@ -52,11 +73,31 @@ function ArticleCard({ article }) {
               return parts.join(' • ')
             })()}
           </span>
-          <span className="article-date" title={isoTitle}>Published {formattedDate}</span>
+          <time className="article-date" dateTime={isoTitle} title={isoTitle}>
+            {formattedDate}
+          </time>
         </div>
       </div>
     </article>
   )
+}
+
+ArticleCard.propTypes = {
+  article: PropTypes.shape({
+    id: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
+    title: PropTypes.string.isRequired,
+    excerpt: PropTypes.string,
+    image: PropTypes.string.isRequired,
+    imageAlt: PropTypes.string,
+    category: PropTypes.string,
+    publishedAt: PropTypes.oneOfType([PropTypes.string, PropTypes.instanceOf(Date)]),
+    date: PropTypes.string,
+    writers: PropTypes.arrayOf(PropTypes.string),
+    authors: PropTypes.arrayOf(PropTypes.string),
+    editors: PropTypes.arrayOf(PropTypes.string),
+    copyEditors: PropTypes.arrayOf(PropTypes.string),
+    artists: PropTypes.arrayOf(PropTypes.string),
+  }).isRequired,
 }
 
 export default ArticleCard

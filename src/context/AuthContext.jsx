@@ -1,54 +1,134 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { signInWithGoogle, signOutUser, onAuthStateChanged } from '../api/firebase/auth'
+import { signInWithGoogle, signInWithEmailAndPassword, signOutUser, onAuthStateChanged, getUserRole } from '../api/firebase/auth'
+import { authLogger } from '../utils/logger'
 
-const STORAGE_KEY = 'school-newspaper-role'
-const AuthContext = createContext({ 
-  role: 'reader', 
-  setRole: () => {}, 
-  user: null, 
+const AuthContext = createContext({
+  role: 'reader',
+  setRole: () => {},
+  user: null,
   loading: true,
   signIn: () => {},
+  signInWithEmail: () => {},
   signOut: () => {}
 })
 
+/**
+ * Fetch user role from Firestore or localStorage (for mock auth).
+ * Roles are stored in /users/{uid}/profile document in Firestore.
+ * For mock auth, roles are stored in localStorage.
+ */
+async function fetchUserRole(uid, user) {
+  try {
+    const { db } = await import('../api/firebase')
+
+    // If Firebase isn't configured, check localStorage for demo account role
+    if (!db) {
+      authLogger.info('Firestore not initialized, checking localStorage for role')
+
+      // Try to get role from mock auth
+      const mockRole = getUserRole()
+      if (mockRole) {
+        authLogger.info('Using role from mock auth', { uid, role: mockRole })
+        return mockRole
+      }
+
+      // Check if user object has role (from mock auth)
+      if (user && user.role) {
+        authLogger.info('Using role from user object', { uid, role: user.role })
+        return user.role
+      }
+
+      // Fallback to localStorage
+      const localRole = localStorage.getItem('school-newspaper-role')
+      if (localRole) {
+        authLogger.info('Using role from localStorage', { uid, role: localRole })
+        return localRole
+      }
+
+      authLogger.warn('No role found, defaulting to reader')
+      return 'reader'
+    }
+
+    // Firebase is configured, fetch from Firestore
+    const { doc, getDoc } = await import('firebase/firestore')
+    const userDoc = await getDoc(doc(db, 'users', uid))
+
+    if (userDoc.exists()) {
+      const userData = userDoc.data()
+      const userRole = userData.role || 'reader'
+      authLogger.info('Fetched user role from Firestore', { uid, role: userRole })
+      return userRole
+    } else {
+      // User document doesn't exist yet, create it with reader role
+      authLogger.info('User document not found, creating with reader role', { uid })
+      await createUserDocument(uid, 'reader')
+      return 'reader'
+    }
+  } catch (error) {
+    authLogger.error('Error fetching user role', error)
+    return 'reader' // Default to reader on error
+  }
+}
+
+/**
+ * Create a user document in Firestore with default role.
+ */
+async function createUserDocument(uid, role = 'reader') {
+  try {
+    const { doc, setDoc, serverTimestamp } = await import('firebase/firestore')
+    const { db } = await import('../api/firebase')
+
+    if (!db) return
+
+    await setDoc(doc(db, 'users', uid), {
+      role,
+      createdAt: serverTimestamp(),
+      lastLogin: serverTimestamp()
+    })
+  } catch (error) {
+    authLogger.error('Error creating user document', error)
+  }
+}
+
 export function AuthProvider({ children }) {
-  const [role, setRole] = useState(() => localStorage.getItem(STORAGE_KEY) || 'reader')
+  const [role, setRole] = useState('reader')
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged((firebaseUser) => {
+    const unsubscribe = onAuthStateChanged(async (firebaseUser) => {
       setUser(firebaseUser)
-      setLoading(false)
 
-      // If user is authenticated, try to get their role from Firestore
+      // Fetch role from Firestore or localStorage when user authenticates
       if (firebaseUser) {
-        // In real implementation, fetch role from Firestore
-        // For now, use localStorage
-        const savedRole = localStorage.getItem(STORAGE_KEY) || 'reader'
-        setRole(savedRole)
+        const userRole = await fetchUserRole(firebaseUser.uid, firebaseUser)
+        setRole(userRole)
       } else {
         setRole('reader')
       }
+
+      setLoading(false)
     })
 
     return () => unsubscribe()
   }, [])
 
-  useEffect(() => {
-    try { 
-      localStorage.setItem(STORAGE_KEY, role) 
-    } catch (error) {
-      console.warn('Failed to save role to localStorage:', error)
-    }
-  }, [role])
-
   const signIn = async () => {
     try {
       await signInWithGoogle()
-      // Role will be set after authentication
+      // Role will be fetched from Firestore/localStorage after authentication
     } catch (error) {
-      console.error('Sign in failed:', error)
+      authLogger.error('Google sign in failed', error)
+      throw error
+    }
+  }
+
+  const signInWithEmail = async (email, password) => {
+    try {
+      await signInWithEmailAndPassword(email, password)
+      // Role will be fetched from Firestore/localStorage after authentication
+    } catch (error) {
+      authLogger.error('Email/password sign in failed', error)
       throw error
     }
   }
@@ -59,18 +139,52 @@ export function AuthProvider({ children }) {
       setRole('reader')
       setUser(null)
     } catch (error) {
-      console.error('Sign out failed:', error)
+      authLogger.error('Sign out failed', error)
       throw error
     }
   }
 
-  const value = useMemo(() => ({ 
-    role, 
-    setRole, 
-    user, 
+  /**
+   * Update user role (admin only).
+   * This will update the role in Firestore, which will trigger a re-fetch.
+   * Only works if the current user is an admin (enforced by Firestore rules).
+   */
+  const updateUserRole = async (targetUid, newRole) => {
+    try {
+      const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore')
+      const { db } = await import('../api/firebase')
+
+      if (!db) {
+        throw new Error('Firestore not initialized')
+      }
+
+      // Only admins can update roles (enforced by Firestore security rules)
+      await updateDoc(doc(db, 'users', targetUid), {
+        role: newRole,
+        updatedAt: serverTimestamp()
+      })
+
+      authLogger.info('User role updated', { targetUid, newRole })
+
+      // If updating own role, refresh it
+      if (user && targetUid === user.uid) {
+        setRole(newRole)
+      }
+    } catch (error) {
+      authLogger.error('Error updating user role', error)
+      throw error
+    }
+  }
+
+  const value = useMemo(() => ({
+    role,
+    setRole, // Simple local state setter (for demo role dropdown when not logged in)
+    user,
     loading,
     signIn,
-    signOut
+    signInWithEmail,
+    signOut,
+    updateUserRole
   }), [role, user, loading])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

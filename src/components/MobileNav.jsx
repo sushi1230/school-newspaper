@@ -60,6 +60,26 @@ function MobileNav({ isOpen, onClose, role }) {
           </button>
         </div>
 
+        {/* Search bar in mobile menu */}
+        <div style={{ padding: 16, borderBottom: '1px solid var(--border-color)' }}>
+          <label htmlFor="mobile-search" className="sr-only">
+            Search articles
+          </label>
+          <input
+            id="mobile-search"
+            type="search"
+            placeholder="Search articles..."
+            style={{
+              width: '100%',
+              padding: 12,
+              borderRadius: 6,
+              border: '1px solid var(--border-color)',
+              fontSize: 16
+            }}
+            aria-label="Search articles in mobile menu"
+          />
+        </div>
+
         <ul className="mobile-nav-links">
           <li><Link to="/">Home</Link></li>
           <li><Link to="/news">News</Link></li>
@@ -67,6 +87,7 @@ function MobileNav({ isOpen, onClose, role }) {
           <li><Link to="/features">Features</Link></li>
           <li><Link to="/arts-entertainment">Arts & Entertainment</Link></li>
           <li><Link to="/podcast">Podcast</Link></li>
+          <li><Link to="/student-art">Student Art</Link></li>
           <li><Link to="/about">About The Headlight</Link></li>
           <li><Link to="/staff">Staff Page</Link></li>
 

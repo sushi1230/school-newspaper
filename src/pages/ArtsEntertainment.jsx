@@ -1,28 +1,23 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { articles } from '../data/mockArticles'
+import { articles } from '../mocks'
 
 function ArtsEntertainment() {
-  const [artsArticles, setArtsArticles] = useState([])
-  const [loading, setLoading] = useState(true)
   const [activeFilter, setActiveFilter] = useState('all')
 
   useEffect(() => {
     document.title = 'Arts & Entertainment — The Headlight'
-    
-    setTimeout(() => {
-      const arts = articles.filter(article => 
-        article.category === 'Arts & Culture' || 
-        article.category === 'Entertainment' ||
-        article.title.toLowerCase().includes('movie') ||
-        article.title.toLowerCase().includes('music') ||
-        article.title.toLowerCase().includes('theatre') ||
-        article.title.toLowerCase().includes('art')
-      )
-      setArtsArticles(arts)
-      setLoading(false)
-    }, 500)
   }, [])
+
+  const artsArticles = useMemo(() =>
+    articles.filter(article =>
+      article.category === 'Arts & Culture' ||
+      article.category === 'Entertainment' ||
+      article.title.toLowerCase().includes('movie') ||
+      article.title.toLowerCase().includes('music') ||
+      article.title.toLowerCase().includes('theatre') ||
+      article.title.toLowerCase().includes('art')
+    ), [])
 
   const filters = [
     { key: 'all', label: 'All' },
@@ -55,11 +50,6 @@ function ArtsEntertainment() {
         </div>
       </div>
 
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: 40 }}>
-          <div>Loading arts & entertainment content...</div>
-        </div>
-      ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24 }}>
           {artsArticles.map(article => (
             <article key={article.id} style={{ 
@@ -68,9 +58,9 @@ function ArtsEntertainment() {
               overflow: 'hidden',
               border: '1px solid var(--border-color)'
             }}>
-              {article.imageUrl && (
+              {article.image && (
                 <img 
-                  src={article.imageUrl} 
+                  src={article.image} 
                   alt={article.title}
                   style={{ width: '100%', height: 200, objectFit: 'cover' }}
                 />
@@ -85,14 +75,13 @@ function ArtsEntertainment() {
                   {article.excerpt}
                 </p>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--text-secondary)' }}>
-                  <span>By {article.author}</span>
-                  <span>{article.publishedDate}</span>
+                  <span>By {(article.authors || []).join(', ')}</span>
+                  <span>{article.date}</span>
                 </div>
               </div>
             </article>
           ))}
         </div>
-      )}
     </main>
   )
 }

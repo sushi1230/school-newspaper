@@ -1,96 +1,18 @@
-rules_version = '2';
+rules_version='2'
+
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    // Helper functions
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    function isEditor() {
-      return isSignedIn() && request.auth.token.role in ['editor', 'admin'];
-    }
-
-    function isAdmin() {
-      return isSignedIn() && request.auth.token.role == 'admin';
-    }
-
-    function isAuthor(uid) {
-      return isSignedIn() && request.auth.uid == uid;
-    }
-
-    // Articles: Everyone can read, editors can write
-    match /articles/{document=**} {
-      allow read: if true;
-      allow write: if isEditor();
-      allow delete: if isEditor();
-    }
-
-    // Submissions: Authors can read/write their own, editors can read all
-    match /submissions/{document=**} {
-      allow read: if isSignedIn() && (
-        isAuthor(resource.data.authorId) || isEditor()
-      );
-      allow create: if isSignedIn() && request.resource.data.authorId == request.auth.uid;
-      allow update: if isSignedIn() && (
-        isAuthor(resource.data.authorId) || isEditor()
-      );
-      allow delete: if isEditor();
-    }
-
-    // Users: Can read own profile, admins can read all
-    match /users/{userId} {
-      allow read: if isSignedIn() && (
-        request.auth.uid == userId || isAdmin()
-      );
-      allow create: if isSignedIn() && request.auth.uid == userId;
-      allow update: if isSignedIn() && (
-        request.auth.uid == userId || isAdmin()
-      );
-    }
-
-    // Videos: Everyone can read, editors can write
-    match /videos/{document=**} {
-      allow read: if true;
-      allow write: if isEditor();
-      allow delete: if isEditor();
-    }
-
-    // Settings: Everyone can read, only admins can write
-    match /settings/{document=**} {
-      allow read: if true;
-      allow write: if isAdmin();
-    }
-
-    // Analytics: Only admins and editors can read, only system can write
-    match /analytics/{document=**} {
-      allow read: if isEditor();
-      allow write: if isAdmin();
-    }
-
-    // Comments: Everyone can read approved comments, authenticated users can create
-    match /comments/{commentId} {
-      allow read: if resource.data.approved == true;
-      allow read: if isEditor(); // Editors can read all comments (for moderation)
-      allow create: if isSignedIn() &&
-        request.resource.data.authorId == request.auth.uid &&
-        request.resource.data.content.size() <= 1000 &&
-        request.resource.data.approved == false;
-      allow update: if isEditor(); // Only editors can approve/edit comments
-      allow delete: if isEditor() ||
-        (isSignedIn() && resource.data.authorId == request.auth.uid);
-    }
-
-    // Search Analytics: Track popular searches
-    match /searchAnalytics/{searchTerm} {
-      allow read: if true;
-      allow write: if isEditor();
-    }
-
-    // Rate limiting: Track user actions
-    match /rateLimits/{userId} {
-      allow read: if isSignedIn() && request.auth.uid == userId;
-      allow write: if isSignedIn() && request.auth.uid == userId;
+    match /{document=**} {
+      // This rule allows anyone with your database reference to view, edit,
+      // and delete all data in your database. It is useful for getting
+      // started, but it is configured to expire after 30 days because it
+      // leaves your app open to attackers. At that time, all client
+      // requests to your database will be denied.
+      //
+      // Make sure to write security rules for your app before that time, or
+      // else all client requests to your database will be denied until you
+      // update your rules.
+      allow read, write: if request.time < timestamp.date(2026, 3, 29);
     }
   }
 }

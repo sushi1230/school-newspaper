@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
-  z-index: 999;
+  z-index: 200;
   animation: fadeIn var(--transition-base) ease-out;
 }
 
@@ -27,7 +27,7 @@
   background: var(--pure-white);
   box-shadow: -4px 0 20px rgba(0, 0, 0, 0.15);
   transition: right var(--transition-base);
-  z-index: 1000;
+  z-index: 300;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -155,4 +155,17 @@
     display: flex;
     align-items: center;
   }
+}
+
+/* Screen reader only - visually hidden but accessible to assistive tech */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
 }

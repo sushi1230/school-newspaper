@@ -1,108 +1,105 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 
+const mockStaff = [
+  {
+    id: 1,
+    name: "Sarah Johnson",
+    role: "Editor-in-Chief",
+    department: "editors",
+    bio: "Senior journalism student passionate about investigative reporting and community storytelling.",
+    photo: "/staff/sarah-johnson.jpg",
+    favoriteQuote: "Journalism is the first draft of history.",
+    email: "sarah.johnson@school.edu",
+    social: "@sarahwrites"
+  },
+  {
+    id: 2,
+    name: "Mike Chen",
+    role: "Managing Editor",
+    department: "editors",
+    bio: "Dedicated to ensuring quality journalism and mentoring new writers.",
+    photo: "/staff/mike-chen.jpg",
+    favoriteQuote: "The truth will set you free.",
+    email: "mike.chen@school.edu",
+    social: "@mikechennews"
+  },
+  {
+    id: 3,
+    name: "Emma Rodriguez",
+    role: "Sports Editor",
+    department: "editors",
+    bio: "Former athlete turned sports journalist covering all school athletics.",
+    photo: "/staff/emma-rodriguez.jpg",
+    favoriteQuote: "Sports bring communities together.",
+    email: "emma.rodriguez@school.edu",
+    social: "@emmasports"
+  },
+  {
+    id: 4,
+    name: "David Kim",
+    role: "Features Writer",
+    department: "writers",
+    bio: "Specializes in human-interest stories and long-form journalism.",
+    photo: "/staff/david-kim.jpg",
+    favoriteQuote: "Every person has a story worth telling.",
+    email: "david.kim@school.edu",
+    social: "@davidfeatures"
+  },
+  {
+    id: 5,
+    name: "Maria Santos",
+    role: "News Reporter",
+    department: "writers",
+    bio: "Breaking news specialist with a focus on campus and community events.",
+    photo: "/staff/maria-santos.jpg",
+    favoriteQuote: "News is what somebody somewhere wants to suppress.",
+    email: "maria.santos@school.edu",
+    social: "@mariasnews"
+  },
+  {
+    id: 6,
+    name: "Alex Thompson",
+    role: "Photographer",
+    department: "designers",
+    bio: "Visual storyteller capturing the moments that matter most.",
+    photo: "/staff/alex-thompson.jpg",
+    favoriteQuote: "A picture is worth a thousand words.",
+    email: "alex.thompson@school.edu",
+    social: "@alexphotos"
+  },
+  {
+    id: 7,
+    name: "Jordan Lee",
+    role: "GNN Producer",
+    department: "gnn",
+    bio: "Video production specialist and host of The Headlight's video news network.",
+    photo: "/staff/jordan-lee.jpg",
+    favoriteQuote: "Video journalism brings stories to life.",
+    email: "jordan.lee@school.edu",
+    social: "@jordanvideo"
+  },
+  {
+    id: 8,
+    name: "Taylor Williams",
+    role: "GNN Camera Operator",
+    department: "gnn",
+    bio: "Technical expert behind the camera, ensuring high-quality video production.",
+    photo: "/staff/taylor-williams.jpg",
+    favoriteQuote: "The best stories are told through great visuals.",
+    email: "taylor.williams@school.edu",
+    social: "@taylorcamera"
+  }
+]
+
 function Staff() {
   const [activeTab, setActiveTab] = useState('all')
-  const [staff, setStaff] = useState([])
-  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     document.title = 'Staff — The Headlight'
-    
-    setTimeout(() => {
-      setStaff([
-        {
-          id: 1,
-          name: "Sarah Johnson",
-          role: "Editor-in-Chief",
-          department: "editors",
-          bio: "Senior journalism student passionate about investigative reporting and community storytelling.",
-          photo: "/staff/sarah-johnson.jpg",
-          favoriteQuote: "Journalism is the first draft of history.",
-          email: "sarah.johnson@school.edu",
-          social: "@sarahwrites"
-        },
-        {
-          id: 2,
-          name: "Mike Chen",
-          role: "Managing Editor",
-          department: "editors",
-          bio: "Dedicated to ensuring quality journalism and mentoring new writers.",
-          photo: "/staff/mike-chen.jpg",
-          favoriteQuote: "The truth will set you free.",
-          email: "mike.chen@school.edu",
-          social: "@mikechennews"
-        },
-        {
-          id: 3,
-          name: "Emma Rodriguez",
-          role: "Sports Editor",
-          department: "editors",
-          bio: "Former athlete turned sports journalist covering all school athletics.",
-          photo: "/staff/emma-rodriguez.jpg",
-          favoriteQuote: "Sports bring communities together.",
-          email: "emma.rodriguez@school.edu",
-          social: "@emmasports"
-        },
-        {
-          id: 4,
-          name: "David Kim",
-          role: "Features Writer",
-          department: "writers",
-          bio: "Specializes in human-interest stories and long-form journalism.",
-          photo: "/staff/david-kim.jpg",
-          favoriteQuote: "Every person has a story worth telling.",
-          email: "david.kim@school.edu",
-          social: "@davidfeatures"
-        },
-        {
-          id: 5,
-          name: "Maria Santos",
-          role: "News Reporter",
-          department: "writers",
-          bio: "Breaking news specialist with a focus on campus and community events.",
-          photo: "/staff/maria-santos.jpg",
-          favoriteQuote: "News is what somebody somewhere wants to suppress.",
-          email: "maria.santos@school.edu",
-          social: "@mariasnews"
-        },
-        {
-          id: 6,
-          name: "Alex Thompson",
-          role: "Photographer",
-          department: "designers",
-          bio: "Visual storyteller capturing the moments that matter most.",
-          photo: "/staff/alex-thompson.jpg",
-          favoriteQuote: "A picture is worth a thousand words.",
-          email: "alex.thompson@school.edu",
-          social: "@alexphotos"
-        },
-        {
-          id: 7,
-          name: "Jordan Lee",
-          role: "GNN Producer",
-          department: "gnn",
-          bio: "Video production specialist and host of The Headlight's video news network.",
-          photo: "/staff/jordan-lee.jpg",
-          favoriteQuote: "Video journalism brings stories to life.",
-          email: "jordan.lee@school.edu",
-          social: "@jordanvideo"
-        },
-        {
-          id: 8,
-          name: "Taylor Williams",
-          role: "GNN Camera Operator",
-          department: "gnn",
-          bio: "Technical expert behind the camera, ensuring high-quality video production.",
-          photo: "/staff/taylor-williams.jpg",
-          favoriteQuote: "The best stories are told through great visuals.",
-          email: "taylor.williams@school.edu",
-          social: "@taylorcamera"
-        }
-      ])
-      setLoading(false)
-    }, 500)
   }, [])
+
+  const staff = mockStaff
 
   const departments = [
     { key: 'all', label: 'All Staff' },
@@ -144,12 +141,7 @@ function Staff() {
         </div>
       </div>
 
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: 40 }}>
-          <div>Loading staff information...</div>
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gap: 32 }}>
+      <div style={{ display: 'grid', gap: 32 }}>
           {/* Staff Grid */}
           <section>
             <h2>{departments.find(d => d.key === activeTab)?.label}</h2>
@@ -337,13 +329,12 @@ function Staff() {
               <a href="mailto:editor@theheadlight.edu" className="primary" style={{ padding: '12px 24px' }}>
                 📧 Contact Editor
               </a>
-              <a href="/about" className="secondary" style={{ padding: '12px 24px' }}>
+              <Link to="/about" className="secondary" style={{ padding: '12px 24px' }}>
                 📋 Learn More
-              </a>
+              </Link>
             </div>
           </section>
         </div>
-      )}
     </main>
   )
 }

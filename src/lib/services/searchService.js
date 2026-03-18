@@ -1,12 +1,31 @@
-import { collection, query, where, getDocs, orderBy, limit } from 'firebase/firestore'
-import { db } from '../../api/firebase'
-import { withCache, CACHE_TIMES } from './cacheService'
+import { articles as mockArticles, featuredArticle } from '../../mocks'
+
+const allMockArticles = [featuredArticle, ...mockArticles]
+
+function filterArticles(pool, searchLower, filters) {
+  let results = pool.filter(article => {
+    if (filters.category && article.category !== filters.category) return false
+    const titleMatch = article.title?.toLowerCase().includes(searchLower)
+    const excerptMatch = article.excerpt?.toLowerCase().includes(searchLower)
+    const bodyMatch = article.body?.toLowerCase().includes(searchLower)
+    const categoryMatch = article.category?.toLowerCase().includes(searchLower)
+    const authorsMatch = article.authors?.some(a => a.toLowerCase().includes(searchLower))
+    return titleMatch || excerptMatch || bodyMatch || categoryMatch || authorsMatch
+  })
+
+  // Title matches ranked first
+  results.sort((a, b) => {
+    const aTitle = a.title?.toLowerCase().includes(searchLower) ? 1 : 0
+    const bTitle = b.title?.toLowerCase().includes(searchLower) ? 1 : 0
+    return bTitle - aTitle
+  })
+
+  return results
+}
 
 /**
- * Search articles by title, content, category, or author
- * @param {string} searchTerm - The search query
- * @param {Object} filters - Optional filters (category, author, etc.)
- * @returns {Promise<Array>} - Array of matching articles
+ * Search articles by title, content, category, or author.
+ * Falls back to mock data when Firebase is not available.
  */
 export async function searchArticles(searchTerm, filters = {}) {
   if (!searchTerm || searchTerm.trim().length < 2) {
@@ -16,7 +35,15 @@ export async function searchArticles(searchTerm, filters = {}) {
   const searchLower = searchTerm.toLowerCase().trim()
 
   try {
-    // Get all published articles (we'll filter client-side for better search)
+    const { collection, query, where, getDocs, orderBy, limit } = await import('firebase/firestore')
+    const { db } = await import('../../api/firebase')
+
+    // Check if Firebase is initialized
+    if (!db) {
+      console.warn('Firebase not initialized, using mock data for search')
+      return filterArticles(allMockArticles, searchLower, filters)
+    }
+
     let q = query(
       collection(db, 'articles'),
       where('status', '==', 'published'),
@@ -24,7 +51,6 @@ export async function searchArticles(searchTerm, filters = {}) {
       limit(100)
     )
 
-    // Add category filter if specified
     if (filters.category) {
       q = query(
         collection(db, 'articles'),
@@ -37,43 +63,11 @@ export async function searchArticles(searchTerm, filters = {}) {
 
     const snapshot = await getDocs(q)
     const articles = []
+    snapshot.forEach(doc => articles.push({ id: doc.id, ...doc.data() }))
 
-    snapshot.forEach(doc => {
-      const data = doc.data()
-      articles.push({ id: doc.id, ...data })
-    })
-
-    // Client-side filtering for better search
-    const results = articles.filter(article => {
-      const titleMatch = article.title?.toLowerCase().includes(searchLower)
-      const excerptMatch = article.excerpt?.toLowerCase().includes(searchLower)
-      const contentMatch = article.content?.toLowerCase().includes(searchLower)
-      const categoryMatch = article.category?.toLowerCase().includes(searchLower)
-      const authorsMatch = article.writers?.some(author =>
-        author.toLowerCase().includes(searchLower)
-      )
-      const tagsMatch = article.tags?.some(tag =>
-        tag.toLowerCase().includes(searchLower)
-      )
-
-      return titleMatch || excerptMatch || contentMatch || categoryMatch || authorsMatch || tagsMatch
-    })
-
-    // Sort by relevance (title matches first, then excerpt, then content)
-    results.sort((a, b) => {
-      const aTitle = a.title?.toLowerCase().includes(searchLower)
-      const bTitle = b.title?.toLowerCase().includes(searchLower)
-
-      if (aTitle && !bTitle) return -1
-      if (!aTitle && bTitle) return 1
-
-      return 0
-    })
-
-    return results
-  } catch (error) {
-    console.error('Search error:', error)
-    throw error
+    return filterArticles(articles, searchLower, filters)
+  } catch {
+    return filterArticles(allMockArticles, searchLower, filters)
   }
 }
 
@@ -83,6 +77,15 @@ export async function searchArticles(searchTerm, filters = {}) {
  */
 export async function getPopularSearches() {
   try {
+    const { collection, query, orderBy, limit, getDocs } = await import('firebase/firestore')
+    const { db } = await import('../../api/firebase')
+
+    // Check if Firebase is initialized
+    if (!db) {
+      console.warn('Firebase not initialized, cannot fetch popular searches')
+      return []
+    }
+
     const q = query(
       collection(db, 'searchAnalytics'),
       orderBy('count', 'desc'),

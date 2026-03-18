@@ -1,141 +1,30 @@
 import './Header.css'
-import { useEffect, useState } from 'react'
+import { useState, useMemo } from 'react'
 import { useSettings } from '../context/SettingsContext'
-import { useMemo } from 'react'
-import { articles } from '../data/mockArticles'
+import { articles, featuredArticle } from '../mocks'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import MobileNav from './MobileNav'
 
 function Header() {
   const { settings } = useSettings()
-  const { role, setRole, user, signOut } = useAuth()
-  const [now, setNow] = useState(new Date())
+  const { role } = useAuth()
   const [q, setQ] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const allArticles = useMemo(() => [featuredArticle, ...articles], [])
   const results = useMemo(() => {
     const term = q.trim().toLowerCase()
     if (!term) return []
-    return articles.filter(a =>
+    return allArticles.filter(a =>
       a.title.toLowerCase().includes(term) ||
       (a.excerpt || '').toLowerCase().includes(term) ||
       (a.category || '').toLowerCase().includes(term)
     ).slice(0, 5)
-  }, [q])
-
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 1000)
-    return () => clearInterval(timer)
-  }, [])
-
-  const formatted = new Intl.DateTimeFormat(undefined, {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  }).format(now)
-
-  const handleSignOut = async () => {
-    try {
-      await signOut()
-    } catch (error) {
-      console.error('Sign out failed:', error)
-    }
-  }
+  }, [q, allArticles])
 
   return (
     <header className="header">
-      <div className="header-top">
-        <div className="date">{formatted}</div>
-        <div className="theme-switcher" style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          flexWrap: 'wrap',
-          justifyContent: 'flex-end'
-        }}>
-          {user ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 14, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>
-                Welcome, {user.displayName || user.email}
-              </span>
-              <span style={{
-                fontSize: 12,
-                padding: '4px 8px',
-                backgroundColor: 'var(--accent-color)',
-                color: 'white',
-                borderRadius: 4,
-                fontWeight: 'bold',
-                whiteSpace: 'nowrap'
-              }}>
-                {role.toUpperCase()}
-              </span>
-              <button
-                onClick={handleSignOut}
-                className="secondary"
-                style={{ fontSize: 12, padding: '4px 8px', whiteSpace: 'nowrap' }}
-              >
-                Sign Out
-              </button>
-            </div>
-          ) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Link to="/login" className="primary" style={{ fontSize: 14, padding: '6px 12px', whiteSpace: 'nowrap' }}>
-                Sign In
-              </Link>
-              <label htmlFor="role-select" style={{ marginRight: 8, fontSize: 14, whiteSpace: 'nowrap' }}>Demo Role:</label>
-              <select id="role-select" value={role} onChange={(e) => setRole(e.target.value)} style={{ marginRight: 12, fontSize: 14 }}>
-                <option value="reader">Reader</option>
-                <option value="writer">Writer</option>
-                <option value="editor">Editor</option>
-                <option value="admin">Admin</option>
-              </select>
-            </div>
-          )}
-          <button
-            className="shuffle-button"
-            style={{ whiteSpace: 'nowrap' }}
-            onClick={() => {
-              const next = settings.theme === 'dark' ? 'light' : 'dark'
-              const map = { dark: { primary: '#121212', secondary: '#777777', accent: '#ff4d67' }, light: { primary: '#1a1a1a', secondary: '#333333', accent: '#c41e3a' } }
-              const colors = map[next]
-              // update via custom event to SettingsPanel through context
-              const evt = new CustomEvent('settings:update', { detail: { theme: next, colors } })
-              window.dispatchEvent(evt)
-            }}
-          >
-            {settings.theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
-          </button>
-        </div>
-      </div>
-      
-      {/* Latest Update Ticker */}
-      <div style={{ 
-        backgroundColor: 'var(--accent-color)', 
-        color: 'white', 
-        padding: '8px 0', 
-        textAlign: 'center',
-        fontSize: 14,
-        fontWeight: 'bold',
-        overflow: 'hidden',
-        position: 'relative'
-      }}>
-        <div style={{ 
-          display: 'inline-block',
-          animation: 'ticker 20s linear infinite',
-          whiteSpace: 'nowrap'
-        }}>
-          🔴 BREAKING: Student Government Elections Results Announced • New Podcast Episode: "Mental Health Awareness Week" • GNN Video: Behind the Scenes of Election Coverage • 
-        </div>
-        <style>{`
-          @keyframes ticker {
-            0% { transform: translateX(100%); }
-            100% { transform: translateX(-100%); }
-          }
-        `}</style>
-      </div>
       <div className="header-main">
         {settings.branding.logoUrl ? (
           <img src={settings.branding.logoUrl} alt="logo" style={{ maxHeight: 80 }} />
@@ -163,6 +52,7 @@ function Header() {
           <li><Link to="/features">Features</Link></li>
           <li><Link to="/arts-entertainment">Arts & Entertainment</Link></li>
           <li><Link to="/podcast">Podcast</Link></li>
+          <li><Link to="/student-art">Student Art</Link></li>
           <li><Link to="/about">About The Headlight</Link></li>
           <li><Link to="/staff">Staff Page</Link></li>
           {(role === 'editor' || role === 'admin') && (
@@ -177,26 +67,69 @@ function Header() {
             <li><Link to="/admin">Admin</Link></li>
           )}
         </ul>
-        <div style={{ maxWidth: 360, margin: '8px auto 0', position: 'relative' }}>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            placeholder="Search articles..."
-            style={{ width: '100%', padding: '10px 12px', borderRadius: 6, border: '1px solid var(--border-color)' }}
-          />
-          {q && results.length > 0 && (
-            <div style={{ position: 'absolute', top: '110%', left: 0, right: 0, background: '#fff', border: '1px solid var(--border-color)', borderRadius: 6, boxShadow: '0 4px 14px rgba(0,0,0,0.12)', zIndex: 10 }}>
-              {results.map(r => (
-                <Link key={r.id} to={`/article/${r.id}`} style={{ display: 'block', padding: 10, color: 'inherit' }}>
-                  {r.title}
-                </Link>
-              ))}
-              <div style={{ borderTop: '1px solid var(--border-color)' }}>
-                <Link to={`/search`} style={{ display: 'block', padding: 10, color: 'var(--accent-color)', fontWeight: 600 }}>Open full search…</Link>
-              </div>
-            </div>
+
+        {/* Search toggle button */}
+        <button
+          className="search-toggle"
+          onClick={() => { setSearchOpen(o => !o); setQ('') }}
+          aria-label={searchOpen ? 'Close search' : 'Open search'}
+          aria-expanded={searchOpen}
+        >
+          {searchOpen ? (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          ) : (
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
           )}
-        </div>
+        </button>
+
+        {/* Search panel */}
+        {searchOpen && (
+          <div className="search-panel" role="search">
+            <div className="search-panel-inner">
+              <label htmlFor="header-search" className="sr-only">Search articles</label>
+              <input
+                id="header-search"
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder="Search articles..."
+                autoFocus
+                aria-label="Search articles"
+                aria-autocomplete="list"
+                aria-controls="search-results"
+                aria-expanded={!!(q && results.length > 0)}
+              />
+              {q && results.length > 0 && (
+                <div id="search-results" role="listbox" aria-label="Search results" className="search-results">
+                  {results.map(r => (
+                    <Link
+                      key={r.id}
+                      to={`/article/${r.id}`}
+                      role="option"
+                      className="search-result-item"
+                      aria-label={`Article: ${r.title}`}
+                      onClick={() => setSearchOpen(false)}
+                    >
+                      {r.title}
+                    </Link>
+                  ))}
+                  <Link
+                    to="/search"
+                    className="search-result-more"
+                    onClick={() => setSearchOpen(false)}
+                  >
+                    View all results →
+                  </Link>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </nav>
 
       <MobileNav

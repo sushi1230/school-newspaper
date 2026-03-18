@@ -35,6 +35,17 @@
   --color-text-primary: var(--charcoal);
   --color-text-secondary: var(--charcoal-light);
 
+  /* Component-level tokens (used across Login, dashboards, etc.) */
+  --bg-primary: var(--pure-white);
+  --bg-secondary: var(--off-white);
+  --text-primary: var(--charcoal);
+  --text-secondary: var(--charcoal-light);
+  --error-color: #dc3545;
+  --success-color: #28a745;
+  --warning-color: #ffc107;
+  --sage-muted: #7a9e84;
+  --ivory-cream: #f5f0e8;
+
   /* Typography */
   --font-display: 'Playfair Display', Georgia, serif;
   --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -48,19 +59,19 @@
   --font-size-2xl: clamp(1.75rem, 1.5rem + 1.25vw, 2.5rem);
   --font-size-3xl: clamp(2.5rem, 2rem + 2.5vw, 3.5rem);
 
-  /* Spacing Scale */
+  /* Spacing Scale - Reduced for cleaner design */
   --space-xs: 8px;
-  --space-sm: 16px;
-  --space-md: 24px;
-  --space-lg: 32px;
-  --space-xl: 48px;
-  --space-2xl: 64px;
+  --space-sm: 12px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
 
-  /* Container System */
+  /* Container System - Magazine style */
   --container-wide: 1400px;
-  --container-primary: 1280px;
-  --container-narrow: 1200px;
-  --container-padding: 24px;
+  --container-primary: 1200px;
+  --container-narrow: 1000px;
+  --container-padding: 16px;
 
   /* Standardized Breakpoints */
   --breakpoint-sm: 640px;
@@ -68,13 +79,19 @@
   --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
 
-  /* Shadow Scale */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-base: 0 1px 3px rgba(0, 0, 0, 0.1);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.07);
-  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.15);
-  --shadow-hover: 0 4px 12px rgba(26, 77, 46, 0.15);
+  /* Border Radius Scale */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+
+  /* Shadow Scale - Modern layered shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-base: 0 2px 6px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.05);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.09), 0 2px 4px rgba(0, 0, 0, 0.05);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.10), 0 3px 8px rgba(0, 0, 0, 0.06);
+  --shadow-hover: 0 8px 24px rgba(26, 77, 46, 0.15), 0 3px 8px rgba(26, 77, 46, 0.08);
 
   /* Transition Tokens */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
@@ -97,37 +114,6 @@ body {
   letter-spacing: 0;
 }
 
-/* THEME PRESETS (applied via body[data-theme]) */
-body[data-theme="spooky"] {
-  --primary-color: #1b0b22;
-  --secondary-color: #6e5a7a;
-  --accent-color: #ff6b00;
-  --text-color: #e9e6ff;
-  --light-gray: #150a1b;
-  --border-color: #3a2a45;
-  background-color: #0f0813;
-}
-
-body[data-theme="winter"] {
-  --primary-color: #0a3d62;
-  --secondary-color: #3c6382;
-  --accent-color: #60a3bc;
-  --text-color: #123;
-  --light-gray: #f0f7fb;
-  --border-color: #cfe7f3;
-  background-color: #ffffff;
-}
-
-body[data-theme="spring"] {
-  --primary-color: #1f6f3d;
-  --secondary-color: #2c8c52;
-  --accent-color: #ff5ea2;
-  --text-color: #24332a;
-  --light-gray: #f6fff7;
-  --border-color: #cde8d4;
-  background-color: #ffffff;
-}
-
 a {
   color: var(--forest-deep);
   text-decoration: none;
@@ -147,52 +133,140 @@ a:focus {
   border-radius: 2px;
 }
 
-/* Button styles moved to ./components/Button.css for centralized management */
+/* Global Button Styles */
+button,
+.button {
+  font-family: var(--font-body);
+  font-weight: 600;
+  border: none;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  line-height: 1.4;
+  min-height: 32px;
+}
+
+button:disabled,
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Primary Button */
+button.primary,
+.button.primary,
+a.primary {
+  background: var(--accent-color);
+  color: white;
+  padding: 8px 16px;
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--accent-color);
+}
+
+button.primary:hover:not(:disabled),
+.button.primary:hover:not(:disabled),
+a.primary:hover {
+  background: var(--forest-deep);
+  border-color: var(--forest-deep);
+}
+
+/* Secondary Button */
+button.secondary,
+.button.secondary,
+a.secondary {
+  background: transparent;
+  color: var(--text-primary);
+  padding: 8px 16px;
+  font-size: var(--font-size-sm);
+  border: 1px solid var(--border-color);
+}
+
+button.secondary:hover:not(:disabled),
+.button.secondary:hover:not(:disabled),
+a.secondary:hover {
+  background: var(--bg-secondary);
+  border-color: var(--accent-color);
+}
+
+/* Danger Button */
+button.danger,
+.button.danger {
+  background: var(--error-color);
+  color: white;
+  padding: 10px 20px;
+  font-size: var(--font-size-sm);
+  border: 2px solid var(--error-color);
+}
+
+button.danger:hover:not(:disabled),
+.button.danger:hover:not(:disabled) {
+  background: #bd2130;
+  border-color: #bd2130;
+}
+
+/* Size variants */
+button.small,
+.button.small {
+  padding: 4px 10px;
+  font-size: var(--font-size-xs);
+  min-height: 30px;
+}
+
+button.large,
+.button.large {
+  padding: 10px 20px;
+  font-size: var(--font-size-base);
+  min-height: 42px;
+}
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-display);
   font-weight: 700;
-  line-height: 1.15;
+  line-height: 1.2;
   color: var(--primary-color);
   letter-spacing: -0.01em;
   margin-top: 0;
 }
 
 h1 {
-  font-size: var(--font-size-3xl);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-}
-
-h2 {
   font-size: var(--font-size-2xl);
   font-weight: 700;
 }
 
-h3 {
+h2 {
   font-size: var(--font-size-xl);
-  font-weight: 600;
+  font-weight: 700;
 }
 
-h4 {
+h3 {
   font-size: var(--font-size-lg);
   font-weight: 600;
 }
 
-h5 {
+h4 {
   font-size: var(--font-size-base);
   font-weight: 600;
 }
 
-h6 {
+h5 {
   font-size: var(--font-size-sm);
+  font-weight: 600;
+}
+
+h6 {
+  font-size: var(--font-size-xs);
   font-weight: 600;
 }
 
 p {
   font-family: var(--font-body);
-  line-height: 1.8;
-  margin-bottom: 1.2em;
+  line-height: 1.6;
+  margin-bottom: 1em;
   color: var(--text-color);
 }
 

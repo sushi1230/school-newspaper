@@ -1,71 +1,65 @@
 import { useState, useEffect } from 'react'
 
+const mockEpisodes = [
+  {
+    id: 1,
+    title: "Student Government Elections: What You Need to Know",
+    description: "We sit down with the candidates running for student government positions and discuss their platforms, goals, and vision for the school year.",
+    host: "Sarah Johnson",
+    date: "2025-01-15",
+    duration: "28:45",
+    audioUrl: "https://example.com/episode1.mp3",
+    transcriptUrl: "https://example.com/transcript1.pdf",
+    platforms: {
+      spotify: "https://open.spotify.com/episode/example1",
+      apple: "https://podcasts.apple.com/podcast/example1",
+      youtube: "https://youtube.com/watch?v=example1"
+    },
+    featured: true
+  },
+  {
+    id: 2,
+    title: "Mental Health Awareness Week: Resources and Support",
+    description: "A special episode focusing on mental health resources available to students, featuring interviews with counselors and peer support leaders.",
+    host: "Mike Chen",
+    date: "2025-01-08",
+    duration: "22:30",
+    audioUrl: "https://example.com/episode2.mp3",
+    transcriptUrl: "https://example.com/transcript2.pdf",
+    platforms: {
+      spotify: "https://open.spotify.com/episode/example2",
+      apple: "https://podcasts.apple.com/podcast/example2",
+      youtube: "https://youtube.com/watch?v=example2"
+    },
+    featured: false
+  },
+  {
+    id: 3,
+    title: "Sports Roundup: Winter Season Highlights",
+    description: "Recapping the winter sports season with coaches and athletes, discussing standout performances and upcoming spring sports.",
+    host: "Emma Rodriguez",
+    date: "2025-01-01",
+    duration: "35:15",
+    audioUrl: "https://example.com/episode3.mp3",
+    transcriptUrl: "https://example.com/transcript3.pdf",
+    platforms: {
+      spotify: "https://open.spotify.com/episode/example3",
+      apple: "https://podcasts.apple.com/podcast/example3",
+      youtube: "https://youtube.com/watch?v=example3"
+    },
+    featured: false
+  }
+]
+
 function Podcast() {
-  const [episodes, setEpisodes] = useState([])
-  const [loading, setLoading] = useState(true)
   const [activeEpisode, setActiveEpisode] = useState(null)
 
   useEffect(() => {
     document.title = 'Podcast — The Headlight'
-    
-    // Mock podcast episodes - replace with real data
-    setTimeout(() => {
-      setEpisodes([
-        {
-          id: 1,
-          title: "Student Government Elections: What You Need to Know",
-          description: "We sit down with the candidates running for student government positions and discuss their platforms, goals, and vision for the school year.",
-          host: "Sarah Johnson",
-          date: "2024-01-15",
-          duration: "28:45",
-          audioUrl: "https://example.com/episode1.mp3",
-          transcriptUrl: "https://example.com/transcript1.pdf",
-          platforms: {
-            spotify: "https://open.spotify.com/episode/example1",
-            apple: "https://podcasts.apple.com/podcast/example1",
-            youtube: "https://youtube.com/watch?v=example1"
-          },
-          featured: true
-        },
-        {
-          id: 2,
-          title: "Mental Health Awareness Week: Resources and Support",
-          description: "A special episode focusing on mental health resources available to students, featuring interviews with counselors and peer support leaders.",
-          host: "Mike Chen",
-          date: "2024-01-08",
-          duration: "22:30",
-          audioUrl: "https://example.com/episode2.mp3",
-          transcriptUrl: "https://example.com/transcript2.pdf",
-          platforms: {
-            spotify: "https://open.spotify.com/episode/example2",
-            apple: "https://podcasts.apple.com/podcast/example2",
-            youtube: "https://youtube.com/watch?v=example2"
-          },
-          featured: false
-        },
-        {
-          id: 3,
-          title: "Sports Roundup: Winter Season Highlights",
-          description: "Recapping the winter sports season with coaches and athletes, discussing standout performances and upcoming spring sports.",
-          host: "Emma Rodriguez",
-          date: "2024-01-01",
-          duration: "35:15",
-          audioUrl: "https://example.com/episode3.mp3",
-          transcriptUrl: "https://example.com/transcript3.pdf",
-          platforms: {
-            spotify: "https://open.spotify.com/episode/example3",
-            apple: "https://podcasts.apple.com/podcast/example3",
-            youtube: "https://youtube.com/watch?v=example3"
-          },
-          featured: false
-        }
-      ])
-      setLoading(false)
-    }, 500)
   }, [])
 
-  const featuredEpisode = episodes.find(ep => ep.featured)
-  const otherEpisodes = episodes.filter(ep => !ep.featured)
+  const featuredEpisode = mockEpisodes.find(ep => ep.featured)
+  const otherEpisodes = mockEpisodes.filter(ep => !ep.featured)
 
   return (
     <main className="main-content">
@@ -76,12 +70,7 @@ function Podcast() {
         </p>
       </div>
 
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: 40 }}>
-          <div>Loading podcast episodes...</div>
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gap: 32 }}>
+      <div style={{ display: 'grid', gap: 32 }}>
           {/* Featured Episode */}
           {featuredEpisode && (
             <section style={{ 
@@ -283,7 +272,6 @@ function Podcast() {
             </div>
           </section>
         </div>
-      )}
     </main>
   )
 }

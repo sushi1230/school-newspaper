@@ -1,78 +1,73 @@
-import { useState, useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { articles } from '../data/mockArticles'
+import { articles } from '../mocks'
 
 function News() {
-  const [newsArticles, setNewsArticles] = useState([])
-  const [loading, setLoading] = useState(true)
-
   useEffect(() => {
     document.title = 'News — The Headlight'
-    
-    setTimeout(() => {
-      const news = articles.filter(article => 
-        article.category === 'News' || 
-        article.category === 'Campus News' ||
-        article.category === 'Community'
-      )
-      setNewsArticles(news)
-      setLoading(false)
-    }, 500)
   }, [])
+
+  const newsArticles = useMemo(() =>
+    articles.filter(a =>
+      a.category === 'News' ||
+      a.category === 'Campus News' ||
+      a.category === 'Community'
+    ), [])
 
   return (
     <main className="main-content">
-      <div style={{ marginBottom: 32 }}>
-        <h1>News</h1>
-        <p style={{ fontSize: 18, color: 'var(--text-secondary)', marginBottom: 24 }}>
-          Latest updates, announcements, and journalism pieces from campus and community.
+      <div style={{ maxWidth: 900, margin: '0 auto', padding: 'var(--space-xl) var(--container-padding)' }}>
+        <h1 style={{ marginBottom: 8 }}>News</h1>
+        <p style={{ fontSize: 18, color: 'var(--text-secondary)', marginBottom: 'var(--space-lg)' }}>
+          Latest updates, announcements, and journalism from campus and community.
         </p>
-      </div>
 
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: 40 }}>
-          <div>Loading news articles...</div>
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gap: 24 }}>
+        <div style={{ display: 'grid', gap: 'var(--space-md)' }}>
           {newsArticles.map(article => (
-            <article key={article.id} style={{ 
-              display: 'grid', 
-              gridTemplateColumns: 'auto 1fr', 
-              gap: 20, 
-              padding: 20,
-              backgroundColor: 'var(--bg-secondary)',
-              borderRadius: 8,
-              border: '1px solid var(--border-color)'
-            }}>
-              {article.imageUrl && (
-                <img 
-                  src={article.imageUrl} 
-                  alt={article.title}
-                  style={{ width: 200, height: 150, objectFit: 'cover', borderRadius: 8 }}
-                />
-              )}
-              <div>
-                <h3 style={{ margin: 0, marginBottom: 8 }}>
-                  <Link to={`/article/${article.id}`} style={{ color: 'inherit' }}>
-                    {article.title}
-                  </Link>
-                </h3>
-                <p style={{ margin: 0, marginBottom: 12, color: 'var(--text-secondary)' }}>
-                  {article.excerpt}
-                </p>
-                <div style={{ display: 'flex', gap: 16, fontSize: 14, color: 'var(--text-secondary)' }}>
-                  <span>By {article.author}</span>
-                  <span>•</span>
-                  <span>{article.publishedDate}</span>
-                  <span>•</span>
-                  <span>{article.category}</span>
+            <Link key={article.id} to={`/article/${article.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+              <article style={{
+                display: 'grid',
+                gridTemplateColumns: '200px 1fr',
+                gap: 20,
+                padding: 'var(--space-md)',
+                backgroundColor: 'var(--bg-secondary)',
+                borderRadius: 4,
+                border: '1px solid var(--border-color)',
+                borderLeft: '3px solid var(--forest-deep)',
+                transition: 'box-shadow var(--transition-base)',
+                cursor: 'pointer'
+              }}>
+                {article.image && (
+                  <img
+                    src={article.image}
+                    alt={article.title}
+                    style={{ width: '100%', height: 150, objectFit: 'cover', borderRadius: 4 }}
+                  />
+                )}
+                <div>
+                  <h3 style={{ margin: 0, marginBottom: 8, color: 'var(--charcoal)' }}>{article.title}</h3>
+                  <p style={{ margin: 0, marginBottom: 12, color: 'var(--charcoal-light)', fontSize: 'var(--font-size-sm)' }}>
+                    {article.excerpt}
+                  </p>
+                  <div style={{ display: 'flex', gap: 12, fontSize: 'var(--font-size-xs)', color: 'var(--charcoal-light)', flexWrap: 'wrap' }}>
+                    {article.authors?.length > 0 && <span>By {article.authors.join(', ')}</span>}
+                    <span>•</span>
+                    <span>{article.date}</span>
+                    <span>•</span>
+                    <span>{article.category}</span>
+                  </div>
                 </div>
-              </div>
-            </article>
+              </article>
+            </Link>
           ))}
+
+          {newsArticles.length === 0 && (
+            <p style={{ color: 'var(--charcoal-light)', textAlign: 'center', padding: 'var(--space-xl)' }}>
+              No news articles available right now.
+            </p>
+          )}
         </div>
-      )}
+      </div>
     </main>
   )
 }

@@ -1,27 +1,22 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { articles } from '../data/mockArticles'
+import { articles } from '../mocks'
 
 function Features() {
-  const [featureArticles, setFeatureArticles] = useState([])
-  const [loading, setLoading] = useState(true)
   const [activeFilter, setActiveFilter] = useState('all')
 
   useEffect(() => {
     document.title = 'Features — The Headlight'
-    
-    setTimeout(() => {
-      // Filter articles for feature content
-      const features = articles.filter(article => 
-        article.category === 'Features' || 
-        article.category === 'Opinion' ||
-        article.title.toLowerCase().includes('investigation') ||
-        article.title.toLowerCase().includes('spotlight')
-      )
-      setFeatureArticles(features)
-      setLoading(false)
-    }, 500)
   }, [])
+
+  const featureArticles = useMemo(() =>
+    articles.filter(article =>
+      article.category === 'Features' ||
+      article.category === 'Student Profiles' ||
+      article.category === 'Opinion' ||
+      article.title.toLowerCase().includes('investigation') ||
+      article.title.toLowerCase().includes('spotlight')
+    ), [])
 
   const filters = [
     { key: 'all', label: 'All Features' },
@@ -60,12 +55,7 @@ function Features() {
         </div>
       </div>
 
-      {loading ? (
-        <div style={{ textAlign: 'center', padding: 40 }}>
-          <div>Loading feature articles...</div>
-        </div>
-      ) : (
-        <div style={{ display: 'grid', gap: 32 }}>
+      <div style={{ display: 'grid', gap: 32 }}>
           {/* Hero Feature */}
           {filteredArticles.length > 0 && (
             <section style={{ 
@@ -100,14 +90,14 @@ function Features() {
                   {filteredArticles[0].excerpt}
                 </p>
                 <div style={{ display: 'flex', gap: 16, fontSize: 14, color: 'var(--text-secondary)' }}>
-                  <span>By {filteredArticles[0].author}</span>
+                  <span>By {(filteredArticles[0].authors || []).join(', ')}</span>
                   <span>•</span>
-                  <span>{filteredArticles[0].publishedDate}</span>
+                  <span>{filteredArticles[0].date}</span>
                 </div>
               </div>
-              {filteredArticles[0].imageUrl && (
+              {filteredArticles[0].image && (
                 <img 
-                  src={filteredArticles[0].imageUrl} 
+                  src={filteredArticles[0].image} 
                   alt={filteredArticles[0].title}
                   style={{ width: '100%', borderRadius: 8, maxHeight: 400, objectFit: 'cover' }}
                 />
@@ -127,10 +117,10 @@ function Features() {
                   border: '1px solid var(--border-color)',
                   transition: 'transform 0.2s ease, box-shadow 0.2s ease'
                 }}>
-                  {article.imageUrl && (
+                  {article.image && (
                     <div style={{ position: 'relative' }}>
                       <img 
-                        src={article.imageUrl} 
+                        src={article.image} 
                         alt={article.title}
                         style={{ width: '100%', height: 200, objectFit: 'cover' }}
                       />
@@ -159,8 +149,8 @@ function Features() {
                       {article.excerpt}
                     </p>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, color: 'var(--text-secondary)' }}>
-                      <span>By {article.author}</span>
-                      <span>{article.publishedDate}</span>
+                      <span>By {(article.authors || []).join(', ')}</span>
+                      <span>{article.date}</span>
                     </div>
                   </div>
                 </article>
@@ -216,7 +206,6 @@ function Features() {
             </div>
           </section>
         </div>
-      )}
     </main>
   )
 }

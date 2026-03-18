@@ -90,11 +90,17 @@ function Poll() {
   }
 
   return (
-    <section className="poll">
+    <section className="poll" role="region" aria-label="Community poll">
       <div className="section-header">
         <h2 className="section-title">Poll</h2>
         <div>
-          <button className="secondary" onClick={() => setIsEditing(v => !v)}>{isEditing ? 'Close Editor' : 'Edit Poll'}</button>
+          <button
+            className="secondary"
+            onClick={() => setIsEditing(v => !v)}
+            aria-label={isEditing ? 'Close poll editor' : 'Edit poll'}
+          >
+            {isEditing ? 'Close Editor' : 'Edit Poll'}
+          </button>
         </div>
       </div>
 
@@ -107,6 +113,7 @@ function Poll() {
               value={poll.question}
               onChange={(e) => setPoll({ ...poll, question: e.target.value })}
               placeholder="Enter poll question"
+              aria-label="Poll question"
             />
           </label>
           <div className="options">
@@ -117,31 +124,61 @@ function Poll() {
                   value={opt.text}
                   onChange={(e) => updateOption(i, e.target.value)}
                   placeholder={`Option ${i + 1}`}
+                  aria-label={`Poll option ${i + 1}`}
                 />
-                <button className="danger" onClick={() => removeOption(i)}>Remove</button>
+                <button
+                  className="danger"
+                  onClick={() => removeOption(i)}
+                  aria-label={`Remove option ${i + 1}`}
+                >
+                  Remove
+                </button>
               </div>
             ))}
-            <button onClick={addOption}>Add Option</button>
+            <button
+              onClick={addOption}
+              aria-label="Add new poll option"
+            >
+              Add Option
+            </button>
           </div>
           <div className="editor-actions">
-            <button className="secondary" onClick={resetVotes}>Reset Votes</button>
-            <button className="secondary" onClick={loadDefaults}>Load Defaults</button>
+            <button
+              className="secondary"
+              onClick={resetVotes}
+              aria-label="Reset all votes to zero"
+            >
+              Reset Votes
+            </button>
+            <button
+              className="secondary"
+              onClick={loadDefaults}
+              aria-label="Load default poll options"
+            >
+              Load Defaults
+            </button>
           </div>
         </div>
       )}
 
-      <div className="poll-question">{poll.question}</div>
-      <ul className="poll-options">
+      <div className="poll-question" role="heading" aria-level="3">{poll.question}</div>
+      <ul className="poll-options" role="group" aria-label="Poll options">
         {poll.options.map((opt, i) => {
           const count = opt.votes || 0
           const pct = totalVotes > 0 ? Math.round((count / totalVotes) * 100) : 0
           const isVoted = poll.votedIndex === i
+          const optionText = opt.text || `Option ${i + 1}`
           return (
             <li key={i} className={`poll-option ${isVoted ? 'voted' : ''}`}>
-              <button disabled={poll.votedIndex !== null} onClick={() => handleVote(i)}>
-                {opt.text || `Option ${i + 1}`}
+              <button
+                disabled={poll.votedIndex !== null}
+                onClick={() => handleVote(i)}
+                aria-label={`Vote for ${optionText}. Currently has ${count} votes (${pct}%)`}
+                aria-pressed={isVoted}
+              >
+                {optionText}
               </button>
-              <div className="bar">
+              <div className="bar" role="img" aria-label={`${pct}% of votes`}>
                 <div className="fill" style={{ width: `${pct}%` }} />
               </div>
               <div className="meta">{count} votes ({pct}%)</div>

@@ -1,3 +1,5 @@
+import DOMPurify from 'dompurify'
+import PropTypes from 'prop-types'
 import VideoEmbed from './VideoEmbed'
 import { DocumentViewer } from './DocumentAttachment'
 
@@ -6,15 +8,22 @@ import { DocumentViewer } from './DocumentAttachment'
  * Handles rich text with images, videos, and document attachments
  */
 export default function ArticleContent({ content, videos = [], attachments = [] }) {
+  // Sanitize HTML content to prevent XSS attacks
+  const sanitizedContent = DOMPurify.sanitize(content, {
+    ALLOWED_TAGS: ['p', 'br', 'strong', 'em', 'u', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'a', 'img', 'blockquote', 'code', 'pre', 'span', 'div'],
+    ALLOWED_ATTR: ['href', 'src', 'alt', 'title', 'class', 'id', 'style'],
+    ALLOW_DATA_ATTR: false
+  })
+
   return (
     <div style={{
       fontSize: '1.1em',
       lineHeight: '1.8',
-      color: '#1f2937'
+      color: 'var(--text-primary)'
     }}>
       {/* Main Content */}
       <div
-        dangerouslySetInnerHTML={{ __html: content }}
+        dangerouslySetInnerHTML={{ __html: sanitizedContent }}
         style={{
           marginBottom: '24px'
         }}
@@ -34,7 +43,7 @@ export default function ArticleContent({ content, videos = [], attachments = [] 
                   marginTop: '8px',
                   fontSize: '0.9em',
                   fontWeight: '500',
-                  color: '#374151'
+                  color: 'var(--text-primary)'
                 }}>
                   {video.title}
                 </div>
@@ -88,7 +97,7 @@ export function ArticleMetadata({ article }) {
       {/* Category */}
       {article.category && (
         <span style={{
-          backgroundColor: '#2563eb',
+          backgroundColor: 'var(--accent-color)',
           color: 'white',
           padding: '4px 12px',
           borderRadius: '4px',
@@ -167,4 +176,42 @@ export function ArticleImage({ src, alt, caption, credit }) {
       )}
     </figure>
   )
+}
+
+ArticleContent.propTypes = {
+  content: PropTypes.string.isRequired,
+  videos: PropTypes.arrayOf(
+    PropTypes.shape({
+      url: PropTypes.string.isRequired,
+      title: PropTypes.string,
+      description: PropTypes.string,
+    })
+  ),
+  attachments: PropTypes.arrayOf(
+    PropTypes.shape({
+      url: PropTypes.string.isRequired,
+      name: PropTypes.string,
+      type: PropTypes.string,
+    })
+  ),
+}
+
+ArticleMetadata.propTypes = {
+  article: PropTypes.shape({
+    category: PropTypes.string,
+    author: PropTypes.string,
+    authors: PropTypes.arrayOf(PropTypes.string),
+    writers: PropTypes.arrayOf(PropTypes.string),
+    editors: PropTypes.arrayOf(PropTypes.string),
+    copyEditors: PropTypes.arrayOf(PropTypes.string),
+    artists: PropTypes.arrayOf(PropTypes.string),
+    date: PropTypes.string,
+  }).isRequired,
+}
+
+ArticleImage.propTypes = {
+  src: PropTypes.string,
+  alt: PropTypes.string,
+  caption: PropTypes.string,
+  credit: PropTypes.string,
 }

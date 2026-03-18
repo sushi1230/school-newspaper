@@ -1,53 +1,58 @@
-import { RequireRole } from '../context/AuthContext'
+import { RequireRole, useAuth } from '../context/AuthContext'
 import { useState, useEffect } from 'react'
 import WriterTools from '../components/WriterTools'
 import SubmitContent from '../components/SubmitContent'
 import GoogleDriveIntegration from '../components/GoogleDriveIntegration'
+import googleDocsService from '../services/googleDocsService'
+import { mockAssignments } from '../mocks'
+import { useArticles } from '../hooks/useArticles'
 
 function WritersDashboard() {
+  const { user } = useAuth()
+  const { articles, submitArticle } = useArticles()
   const [activeTab, setActiveTab] = useState('assignments')
-  const [assignments, setAssignments] = useState([])
-  const [loading, setLoading] = useState(true)
 
-  // Mock assignments data - replace with Google Sheets API integration
-  useEffect(() => {
-    // Simulate loading assignments from Google Sheets
-    setTimeout(() => {
-      setAssignments([
-        {
-          id: 1,
-          title: "School Board Meeting Coverage",
-          deadline: "2024-01-15",
-          status: "In Progress",
-          wordCount: 450,
-          priority: "High",
-          editor: "Sarah Johnson",
-          description: "Cover the upcoming school board meeting focusing on budget discussions"
-        },
-        {
-          id: 2,
-          title: "Student Council Election Results",
-          deadline: "2024-01-20",
-          status: "Draft",
-          wordCount: 0,
-          priority: "Medium",
-          editor: "Mike Chen",
-          description: "Interview winning candidates and analyze voter turnout"
-        },
-        {
-          id: 3,
-          title: "Winter Sports Preview",
-          deadline: "2024-01-25",
-          status: "Ready to Publish",
-          wordCount: 800,
-          priority: "Low",
-          editor: "Sarah Johnson",
-          description: "Preview of basketball and wrestling seasons"
-        }
-      ])
-      setLoading(false)
-    }, 1000)
-  }, [])
+  // ── Shared writing doc ──────────────────────────────────────────────────────
+  // To set this up:
+  //   1. Create a Google Doc
+  //   2. File → Share → Publish to web → Publish → copy the link
+  //   3. Replace the URL below with your published link
+  const SHARED_DOC_URL = 'https://docs.google.com/document/d/YOUR_DOC_ID/pub?embedded=true'
+  // ────────────────────────────────────────────────────────────────────────────
+  const [assignments, setAssignments] = useState(mockAssignments)
+  const [creatingDocId, setCreatingDocId] = useState(null)
+  const [docActivity, setDocActivity] = useState({})
+  const [loadingActivity, setLoadingActivity] = useState(true)
+  const [submitting, setSubmitting] = useState(null)
+
+  const createDoc = async (id) => {
+    setCreatingDocId(id)
+    const assignment = assignments.find(a => a.id === id)
+
+    try {
+      // Create the Google Doc
+      const { docId, link } = await googleDocsService.createArticleDoc(assignment.title)
+
+      // Update assignment with doc info
+      setAssignments(prev => prev.map(a =>
+        a.id === id
+          ? { ...a, docUrl: link, googleDocId: docId }
+          : a
+      ))
+
+      // Set up watching for changes
+      try {
+        await googleDocsService.watchDocument(docId, String(id))
+      } catch (err) {
+        console.warn('Failed to watch document:', err)
+      }
+
+      setCreatingDocId(null)
+    } catch (err) {
+      console.error('Failed to create doc:', err)
+      setCreatingDocId(null)
+    }
+  }
 
   const getStatusColor = (status) => {
     switch (status) {
@@ -68,33 +73,71 @@ function WritersDashboard() {
     }
   }
 
+  const handleSubmitArticle = async (articleId) => {
+    if (!user?.email) return
+
+    setSubmitting(articleId)
+    try {
+      await submitArticle(articleId, user.email)
+      // Update local state to reflect submission
+      setAssignments(prev => prev.map(a =>
+        a.id === articleId
+          ? { ...a, status: 'Submitted' }
+          : a
+      ))
+      alert('Article submitted successfully! Your editor will be notified.')
+    } catch (err) {
+      console.error('Failed to submit article:', err)
+      alert('Failed to submit article. Please try again.')
+    } finally {
+      setSubmitting(null)
+    }
+  }
+
   return (
     <RequireRole minRole="writer">
       <main className="main-content">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
-          <h1>Writer Dashboard</h1>
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button 
+        <div style={{ marginBottom: 24 }}>
+          <h1 style={{ marginBottom: 16 }}>Writer Dashboard</h1>
+          <div style={{
+            display: 'flex',
+            gap: 8,
+            flexWrap: 'wrap',
+            overflowX: 'auto',
+            paddingBottom: 8
+          }}>
+            <button
               className={activeTab === 'assignments' ? 'primary' : 'secondary'}
               onClick={() => setActiveTab('assignments')}
+              style={{ whiteSpace: 'nowrap' }}
             >
               My Assignments
             </button>
-            <button 
+            <button
               className={activeTab === 'drive' ? 'primary' : 'secondary'}
               onClick={() => setActiveTab('drive')}
+              style={{ whiteSpace: 'nowrap' }}
             >
               📁 Google Drive
             </button>
-            <button 
+            <button
               className={activeTab === 'submit' ? 'primary' : 'secondary'}
               onClick={() => setActiveTab('submit')}
+              style={{ whiteSpace: 'nowrap' }}
             >
               Submit Content
             </button>
-            <button 
+            <button
+              className={activeTab === 'shared-doc' ? 'primary' : 'secondary'}
+              onClick={() => setActiveTab('shared-doc')}
+              style={{ whiteSpace: 'nowrap' }}
+            >
+              📄 Shared Doc
+            </button>
+            <button
               className={activeTab === 'resources' ? 'primary' : 'secondary'}
               onClick={() => setActiveTab('resources')}
+              style={{ whiteSpace: 'nowrap' }}
             >
               Resources
             </button>
@@ -103,30 +146,130 @@ function WritersDashboard() {
 
         {activeTab === 'assignments' && (
           <div>
+            {/* Google Docs Quick Access */}
+            <section style={{
+              marginBottom: 32,
+              padding: 20,
+              backgroundColor: 'var(--bg-secondary)',
+              border: '2px solid var(--accent-color)',
+              borderRadius: 8
+            }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
+                <div>
+                  <h2 style={{ margin: 0, marginBottom: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
+                    📝 Your Google Docs
+                  </h2>
+                  <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)' }}>
+                    Quick access to all your article documents
+                  </p>
+                </div>
+                <button
+                  className="primary"
+                  onClick={() => setActiveTab('drive')}
+                  style={{ fontSize: 13, padding: '8px 16px', whiteSpace: 'nowrap' }}
+                >
+                  Manage All Docs →
+                </button>
+              </div>
+              <div style={{ display: 'grid', gap: 12 }}>
+                {assignments.filter(a => a.docUrl).map(assignment => (
+                  <div key={assignment.id} style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    padding: 12,
+                    backgroundColor: 'var(--bg-primary)',
+                    border: '1px solid var(--border-color)',
+                    borderRadius: 6,
+                    gap: 12,
+                    flexWrap: 'wrap'
+                  }}>
+                    <div style={{ flex: 1, minWidth: 200 }}>
+                      <div style={{ fontWeight: 600, marginBottom: 4 }}>{assignment.title}</div>
+                      <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                        Due: {assignment.deadline} • {assignment.wordCount} words
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <a
+                        href={assignment.docUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="primary"
+                        style={{
+                          fontSize: 12,
+                          padding: '6px 12px',
+                          textDecoration: 'none',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 4,
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        📝 Open in Google Docs
+                      </a>
+                      <span style={{
+                        fontSize: 11,
+                        padding: '6px 10px',
+                        backgroundColor: getStatusColor(assignment.status),
+                        color: 'white',
+                        borderRadius: 4,
+                        fontWeight: 'bold',
+                        display: 'inline-flex',
+                        alignItems: 'center'
+                      }}>
+                        {assignment.status}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+                {assignments.filter(a => a.docUrl).length === 0 && (
+                  <div style={{
+                    textAlign: 'center',
+                    padding: '20px',
+                    color: 'var(--text-secondary)',
+                    fontSize: 14
+                  }}>
+                    No Google Docs created yet. Create docs for your assignments below.
+                  </div>
+                )}
+              </div>
+            </section>
+
             <section style={{ marginBottom: 32 }}>
               <h2>My Assignments</h2>
-              {loading ? (
-                <div style={{ textAlign: 'center', padding: 40 }}>
-                  <div>Loading assignments from Google Sheets...</div>
-                </div>
-              ) : (
-                <div style={{ display: 'grid', gap: 16 }}>
-                  {assignments.map(assignment => (
+              <div style={{ display: 'grid', gap: 16 }}>
+                {assignments.map(assignment => (
                     <div key={assignment.id} style={{ 
                       border: '1px solid var(--border-color)', 
                       borderRadius: 8, 
                       padding: 16,
                       backgroundColor: 'var(--bg-secondary)'
                     }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
-                        <div>
-                          <h3 style={{ margin: 0, marginBottom: 4 }}>{assignment.title}</h3>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                            <h3 style={{ margin: 0 }}>{assignment.title}</h3>
+                            {assignment.docUrl && (
+                              <span style={{
+                                fontSize: 11,
+                                padding: '2px 6px',
+                                backgroundColor: 'var(--success-color)',
+                                color: 'white',
+                                borderRadius: 4,
+                                fontWeight: 'bold',
+                                whiteSpace: 'nowrap'
+                              }}>
+                                📄 Doc Linked
+                              </span>
+                            )}
+                          </div>
                           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14 }}>
                             Editor: {assignment.editor} • Due: {assignment.deadline}
                           </p>
                         </div>
                         <div style={{ display: 'flex', gap: 8 }}>
-                          <span style={{ 
+                          <span style={{
                             backgroundColor: getStatusColor(assignment.status),
                             color: 'white',
                             padding: '4px 8px',
@@ -136,7 +279,7 @@ function WritersDashboard() {
                           }}>
                             {assignment.status}
                           </span>
-                          <span style={{ 
+                          <span style={{
                             backgroundColor: getPriorityColor(assignment.priority),
                             color: 'white',
                             padding: '4px 8px',
@@ -148,29 +291,127 @@ function WritersDashboard() {
                           </span>
                         </div>
                       </div>
-                      
+
                       <p style={{ marginBottom: 12, color: 'var(--text-secondary)' }}>
                         {assignment.description}
                       </p>
-                      
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
                         <div style={{ display: 'flex', gap: 16, fontSize: 14 }}>
                           <span>Word Count: <strong>{assignment.wordCount}</strong></span>
                           <span>Progress: <strong>{Math.round((assignment.wordCount / 500) * 100)}%</strong></span>
                         </div>
                         <div style={{ display: 'flex', gap: 8 }}>
-                          <button className="secondary" style={{ fontSize: 12 }}>
-                            View in Drive
-                          </button>
-                          <button className="primary" style={{ fontSize: 12 }}>
-                            Open in Sheets
-                          </button>
+                          {assignment.docUrl ? (
+                            <>
+                              <a
+                                href={assignment.docUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="secondary"
+                                style={{ fontSize: 12, padding: '6px 12px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                              >
+                                📝 Open Doc
+                              </a>
+                              {assignment.status === 'Draft' || assignment.status === 'In Progress' ? (
+                                <button
+                                  className="primary"
+                                  style={{ fontSize: 12 }}
+                                  disabled={submitting === assignment.id}
+                                  onClick={() => handleSubmitArticle(assignment.id)}
+                                >
+                                  {submitting === assignment.id ? 'Submitting…' : '✅ Submit for Review'}
+                                </button>
+                              ) : assignment.status === 'Submitted' ? (
+                                <span style={{
+                                  fontSize: 11,
+                                  padding: '6px 12px',
+                                  backgroundColor: '#3b82f6',
+                                  color: 'white',
+                                  borderRadius: 4,
+                                  fontWeight: 'bold',
+                                  display: 'inline-flex',
+                                  alignItems: 'center'
+                                }}>
+                                  ⏳ Under Review
+                                </span>
+                              ) : null}
+                            </>
+                          ) : (
+                            <button
+                              className="secondary"
+                              style={{ fontSize: 12 }}
+                              disabled={creatingDocId === assignment.id}
+                              onClick={() => createDoc(assignment.id)}
+                            >
+                              {creatingDocId === assignment.id ? 'Creating…' : '📝 Create Doc'}
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>
                   ))}
                 </div>
-              )}
+            </section>
+
+            <section style={{ marginBottom: 32 }}>
+              <h2>Recent Activity</h2>
+              <div style={{
+                border: '1px solid var(--border-color)',
+                borderRadius: 8,
+                padding: 16,
+                backgroundColor: 'var(--bg-secondary)'
+              }}>
+                <div style={{ display: 'grid', gap: 12 }}>
+                  {assignments.filter(a => a.docUrl).slice(0, 3).map(assignment => (
+                    <div key={assignment.id} style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: 12,
+                      backgroundColor: 'var(--bg-primary)',
+                      borderRadius: 6,
+                      border: '1px solid var(--border-color)'
+                    }}>
+                      <div style={{ fontSize: 24 }}>📝</div>
+                      <div style={{ flex: 1 }}>
+                        <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 2 }}>
+                          {assignment.title}
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                          {assignment.wordCount > 0
+                            ? `Last edited • ${assignment.wordCount} words`
+                            : 'No edits yet'}
+                        </div>
+                      </div>
+                      <a
+                        href={assignment.docUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="secondary"
+                        style={{
+                          fontSize: 12,
+                          padding: '6px 12px',
+                          textDecoration: 'none',
+                          whiteSpace: 'nowrap'
+                        }}
+                      >
+                        Open →
+                      </a>
+                    </div>
+                  ))}
+                  {assignments.filter(a => a.docUrl).length === 0 && (
+                    <div style={{
+                      textAlign: 'center',
+                      padding: 20,
+                      color: 'var(--text-secondary)',
+                      fontSize: 14
+                    }}>
+                      No recent activity. Start working on your assignments!
+                    </div>
+                  )}
+                </div>
+              </div>
             </section>
 
             <section>
@@ -179,13 +420,13 @@ function WritersDashboard() {
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16 }}>
                   <h3>Quick Actions</h3>
                   <div style={{ display: 'grid', gap: 8 }}>
-                    <button className="primary">Create New Article</button>
+                    <button className="primary" onClick={() => setActiveTab('drive')}>📝 New Google Doc</button>
                     <button className="secondary">Upload Images</button>
                     <button className="secondary">View Style Guide</button>
                     <button className="secondary">Contact Editor</button>
                   </div>
                 </div>
-                
+
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16 }}>
                   <h3>This Week's Stats</h3>
                   <div style={{ display: 'grid', gap: 8 }}>
@@ -222,6 +463,59 @@ function WritersDashboard() {
           <div>
             <h2>Submit Content</h2>
             <SubmitContent />
+          </div>
+        )}
+
+        {activeTab === 'shared-doc' && (
+          <div>
+            <div style={{ marginBottom: 16, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+              <div>
+                <h2 style={{ margin: 0, marginBottom: 4 }}>📄 Shared Writing Document</h2>
+                <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14 }}>
+                  The shared doc for all writers. Use this for collaborative notes, drafts, and style guides.
+                </p>
+              </div>
+              <a
+                href={SHARED_DOC_URL.replace('pub?embedded=true', 'edit')}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="primary"
+                style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}
+              >
+                Open in Google Docs ↗
+              </a>
+            </div>
+            {SHARED_DOC_URL.includes('YOUR_DOC_ID') ? (
+              <div style={{
+                border: '2px dashed var(--border-color)',
+                borderRadius: 12,
+                padding: 48,
+                textAlign: 'center',
+                color: 'var(--text-secondary)',
+                background: 'var(--off-white)'
+              }}>
+                <div style={{ fontSize: 48, marginBottom: 16 }}>📄</div>
+                <h3 style={{ marginBottom: 8, color: 'var(--charcoal)' }}>No document linked yet</h3>
+                <p style={{ fontSize: 14, maxWidth: 400, margin: '0 auto' }}>
+                  Create a Google Doc, go to <strong>File → Share → Publish to web</strong>, then paste the link to embed it here.
+                </p>
+              </div>
+            ) : (
+              <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-md)' }}>
+                <iframe
+                  src={SHARED_DOC_URL}
+                  width="100%"
+                  height="718"
+                  frameBorder="0"
+                  marginHeight="0"
+                  marginWidth="0"
+                  title="Shared Writing Document"
+                  style={{ display: 'block' }}
+                >
+                  Loading…
+                </iframe>
+              </div>
+            )}
           </div>
         )}
 

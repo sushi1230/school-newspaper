@@ -39,15 +39,14 @@ function loadSettings() {
     const merged = {
       ...defaultSettings,
       ...parsed,
-      // Force green colors - don't use cached colors
-      colors: defaultSettings.colors,
+      colors: { ...defaultSettings.colors, ...(parsed.colors || {}) },
       typography: { ...defaultSettings.typography, ...(parsed.typography || {}) },
       branding: { ...defaultSettings.branding, ...(parsed.branding || {}) },
       modules: { ...defaultSettings.modules, ...(parsed.modules || {}) },
       featuredArticle: { ...defaultSettings.featuredArticle, ...(parsed.featuredArticle || {}) },
     }
-    // Always enable auto-rotate
-    merged.featuredArticle.autoRotate = true
+    // Removed forced override: merged.featuredArticle.autoRotate = true
+    // Now respects user's saved preference
     return merged
   } catch {
     return defaultSettings
@@ -87,11 +86,21 @@ export function SettingsProvider({ children }) {
   // Apply CSS variables and document-level effects
   useEffect(() => {
     saveSettings(settings)
+
+    // Set data-theme on body so CSS selector blocks (dark, spooky, etc.) activate
+    if (settings.theme && settings.theme !== 'light') {
+      document.body.dataset.theme = settings.theme
+    } else {
+      delete document.body.dataset.theme
+    }
+
     const root = document.documentElement
-    root.style.setProperty('--primary-color', settings.colors.primary)
-    root.style.setProperty('--secondary-color', settings.colors.secondary)
-    root.style.setProperty('--accent-color', settings.colors.accent)
-    root.style.setProperty('--text-color', settings.theme === 'dark' ? '#eaeaea' : '#333')
+    // Only override colors via JS when NOT using a CSS-driven theme preset
+    if (!['dark', 'spooky', 'winter', 'spring'].includes(settings.theme)) {
+      root.style.setProperty('--primary-color', settings.colors.primary)
+      root.style.setProperty('--secondary-color', settings.colors.secondary)
+      root.style.setProperty('--accent-color', settings.colors.accent)
+    }
     root.style.setProperty('--base-font-size', `${settings.typography.baseFontSizePx}px`)
     document.body.style.fontFamily = settings.typography.fontFamily
     document.body.style.lineHeight = String(settings.typography.lineHeight)

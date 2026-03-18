@@ -17,7 +17,7 @@ export default function MediaManager() {
       <main className="main-content" style={{ padding: '40px', textAlign: 'center' }}>
         <h2>Please Sign In</h2>
         <p>You need to be signed in to access the media manager.</p>
-        <Link to="/login" style={{ color: '#2563eb', textDecoration: 'underline' }}>
+        <Link to="/login" style={{ color: 'var(--accent-color)', textDecoration: 'underline' }}>
           Go to Login
         </Link>
       </main>
@@ -32,10 +32,10 @@ export default function MediaManager() {
 
   const tabStyle = (isActive) => ({
     padding: '12px 24px',
-    backgroundColor: isActive ? '#2563eb' : 'white',
-    color: isActive ? 'white' : '#374151',
+    backgroundColor: isActive ? 'var(--accent-color)' : 'var(--bg-secondary)',
+    color: isActive ? 'white' : 'var(--text-primary)',
     border: '1px solid var(--border-color)',
-    borderBottom: isActive ? '1px solid #2563eb' : '1px solid var(--border-color)',
+    borderBottom: isActive ? '1px solid var(--accent-color)' : '1px solid var(--border-color)',
     cursor: 'pointer',
     fontSize: '0.95em',
     fontWeight: '500',
@@ -48,15 +48,15 @@ export default function MediaManager() {
   return (
     <main className="main-content">
       <div style={{ marginBottom: '24px' }}>
-        <Link to="/admin" style={{ color: '#2563eb', textDecoration: 'none', fontSize: '0.9em' }}>
+        <Link to="/admin" style={{ color: 'var(--accent-color)', textDecoration: 'none', fontSize: '0.9em' }}>
           ← Back to Admin Panel
         </Link>
       </div>
 
       <div style={{
-        backgroundColor: 'white',
+        backgroundColor: 'var(--bg-secondary)',
         borderRadius: '8px',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+        border: '1px solid var(--border-color)',
         overflow: 'hidden'
       }}>
         {/* Header */}
@@ -74,7 +74,7 @@ export default function MediaManager() {
         <div style={{
           display: 'flex',
           borderBottom: '1px solid var(--border-color)',
-          backgroundColor: '#f9fafb'
+          backgroundColor: 'var(--bg-secondary)'
         }}>
           {tabs.map(tab => (
             <button
@@ -89,7 +89,7 @@ export default function MediaManager() {
         </div>
 
         {/* Tab Content */}
-        <div style={{ backgroundColor: '#fafafa', minHeight: '500px' }}>
+        <div style={{ backgroundColor: 'var(--bg-primary)', minHeight: '500px' }}>
           {activeTab === 'library' && <MediaLibrary />}
           {activeTab === 'videos' && (
             <div style={{ padding: '20px' }}>

@@ -1,32 +1,33 @@
 .article-card {
   background: white;
   border: 1px solid var(--border-color);
-  border-top: 2px solid var(--forest-deep);
+  border-radius: var(--radius-lg);
   overflow: hidden;
-  transition: transform var(--transition-base),
-              box-shadow var(--transition-base),
-              border-color var(--transition-base);
+  transition: transform var(--transition-base), box-shadow var(--transition-base), border-color var(--transition-base);
   cursor: pointer;
   display: flex;
   flex-direction: column;
   height: 100%;
-  box-shadow: none;
-  position: relative;
+  box-shadow: var(--shadow-sm);
 }
 
 .article-card:hover {
-  box-shadow: var(--shadow-lg);
   transform: translateY(-4px);
-  border-top-color: var(--forest-medium);
+  box-shadow: var(--shadow-hover);
+  border-color: var(--sage-light);
 }
 
 .article-card:hover .article-title {
   color: var(--forest-rich);
 }
 
+.article-card:hover .article-image img {
+  transform: scale(1.04);
+}
+
 .article-image {
   position: relative;
-  height: 200px;
+  height: 130px;
   overflow: hidden;
   background: var(--light-gray);
 }
@@ -35,56 +36,48 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: opacity var(--transition-base), transform var(--transition-base);
-}
-
-.article-card:hover .article-image img {
-  opacity: 0.92;
-  transform: scale(1.02);
+  transition: transform 0.45s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .category-badge {
   position: absolute;
-  top: var(--space-sm);
-  left: var(--space-sm);
+  top: 10px;
+  left: 10px;
   background: var(--forest-deep);
   color: var(--pure-white);
-  padding: var(--space-xs) var(--space-sm);
+  padding: 4px 10px;
   font-family: var(--font-body);
-  font-weight: 600;
+  font-weight: 700;
   text-transform: uppercase;
-  font-size: var(--font-size-xs);
-  letter-spacing: 0.08em;
-  box-shadow: none;
-  border-radius: 0;
-  border: none;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  border-radius: var(--radius-sm);
 }
 
 .article-content {
-  padding: var(--space-sm) var(--space-md) var(--space-md);
+  padding: 14px;
   flex: 1;
   display: flex;
   flex-direction: column;
 }
 
 .article-title {
-  font-size: var(--font-size-lg);
+  font-size: var(--font-size-sm);
   font-weight: 700;
-  margin-bottom: var(--space-sm);
+  margin-bottom: 8px;
   color: var(--charcoal);
   line-height: 1.35;
   word-wrap: break-word;
   overflow-wrap: break-word;
   transition: color var(--transition-base);
   font-family: var(--font-display);
-  letter-spacing: -0.02em;
 }
 
 .article-excerpt {
-  font-size: var(--font-size-sm);
-  line-height: 1.6;
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
   color: var(--charcoal-light);
-  margin-bottom: var(--space-sm);
+  margin-bottom: 8px;
   word-wrap: break-word;
   overflow-wrap: break-word;
   flex: 1;
@@ -96,17 +89,14 @@
   justify-content: space-between;
   align-items: center;
   font-family: var(--font-body);
-  font-size: var(--font-size-xs);
+  font-size: 11px;
   color: var(--charcoal-light);
-  padding-top: var(--space-sm);
+  padding-top: 8px;
   border-top: 1px solid var(--border-color);
-  font-weight: 400;
-  letter-spacing: 0;
+  margin-top: 8px;
 }
 
 .article-author {
   font-weight: 600;
   color: var(--charcoal);
 }
-
-/* Fluid typography handles font scaling automatically - no media queries needed */

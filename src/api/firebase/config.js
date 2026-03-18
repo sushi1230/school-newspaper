@@ -7,6 +7,7 @@ import { initializeApp } from 'firebase/app'
 import { getAuth, GoogleAuthProvider } from 'firebase/auth'
 import { getStorage } from 'firebase/storage'
 import { getFirestore } from 'firebase/firestore'
+import logger from '../../utils/logger'
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -28,6 +29,9 @@ function hasAllConfigValues(cfg) {
   )
 }
 
+// Check if we should force mock auth (for testing without full Firebase setup)
+const FORCE_MOCK_AUTH = import.meta.env.VITE_FORCE_MOCK_AUTH === 'true'
+
 let app = null
 let auth = null
 let storage = null
@@ -36,19 +40,25 @@ let googleProvider = null
 let isConfigured = false
 
 try {
-  if (hasAllConfigValues(firebaseConfig)) {
+  if (hasAllConfigValues(firebaseConfig) && !FORCE_MOCK_AUTH) {
     app = initializeApp(firebaseConfig)
     auth = getAuth(app)
     storage = getStorage(app)
     db = getFirestore(app)
     googleProvider = new GoogleAuthProvider()
+    googleProvider.addScope('https://www.googleapis.com/auth/drive.file')
+    googleProvider.addScope('https://www.googleapis.com/auth/documents')
     isConfigured = true
-    console.log('[Firebase] Initialized successfully')
+    logger.info('[Firebase] Initialized successfully')
   } else {
-    console.warn('[Firebase] Missing config. Firebase features disabled in dev.')
+    if (FORCE_MOCK_AUTH) {
+      logger.warn('[Firebase] Mock auth forced. Using demo accounts.')
+    } else {
+      logger.warn('[Firebase] Missing config. Firebase features disabled in dev.')
+    }
   }
 } catch (err) {
-  console.error('[Firebase] Initialization failed:', err)
+  logger.error('[Firebase] Initialization failed', err)
 }
 
 export { app, auth, storage, db, googleProvider, isConfigured }

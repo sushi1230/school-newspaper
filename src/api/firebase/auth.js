@@ -4,26 +4,49 @@
  * Falls back to mock auth when Firebase is not configured
  */
 
-import { signInWithPopup, signOut, onAuthStateChanged as firebaseOnAuthStateChanged } from 'firebase/auth'
+import { signInWithPopup, signInWithEmailAndPassword as firebaseSignInWithEmailAndPassword, signOut, onAuthStateChanged as firebaseOnAuthStateChanged, GoogleAuthProvider } from 'firebase/auth'
 import { auth, googleProvider, isConfigured } from './config'
 import * as mockAuth from './mockAuth'
+import { authLogger } from '../../utils/logger'
 
 // Use mock auth when Firebase is not configured
 const useMockAuth = !isConfigured || !auth
 
 if (useMockAuth) {
-  console.log('[Auth] Using mock authentication (Firebase not configured)')
+  authLogger.info('Using mock authentication (Firebase not configured)')
 }
 
 /**
  * Sign in with Google popup
  * @returns {Promise<UserCredential>}
  */
-export const signInWithGoogle = () => {
+export const signInWithGoogle = async () => {
   if (useMockAuth) {
     return mockAuth.signInWithGoogle()
   }
-  return signInWithPopup(auth, googleProvider)
+  const result = await signInWithPopup(auth, googleProvider)
+  const credential = GoogleAuthProvider.credentialFromResult(result)
+  if (credential?.accessToken) {
+    localStorage.setItem('google_access_token', credential.accessToken)
+  }
+  return result
+}
+
+export const getGoogleAccessToken = () => {
+  return localStorage.getItem('google_access_token')
+}
+
+/**
+ * Sign in with email and password
+ * @param {string} email - User email
+ * @param {string} password - User password
+ * @returns {Promise<UserCredential>}
+ */
+export const signInWithEmailAndPassword = (email, password) => {
+  if (useMockAuth) {
+    return mockAuth.signInWithEmailAndPassword(email, password)
+  }
+  return firebaseSignInWithEmailAndPassword(auth, email, password)
 }
 
 /**
@@ -66,4 +89,16 @@ export const getCurrentUser = () => {
  */
 export const isAuthenticated = () => {
   return Boolean(getCurrentUser())
+}
+
+/**
+ * Get user role (only works with mock auth)
+ * @returns {string} User role
+ */
+export const getUserRole = () => {
+  if (useMockAuth) {
+    return mockAuth.getUserRole()
+  }
+  // For real Firebase, role must be fetched from Firestore
+  return null
 }

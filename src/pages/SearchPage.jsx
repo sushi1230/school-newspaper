@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { searchArticles, trackSearch } from '../lib/services/searchService'
 import ArticleCard from '../components/ArticleCard'
+import { SearchResultsSkeleton } from '../components/LoadingSkeleton'
 
 function SearchPage() {
   const [query, setQuery] = useState('')
@@ -80,28 +81,22 @@ function SearchPage() {
                 fontSize: '16px',
                 border: '2px solid var(--border-color)',
                 borderRadius: '8px',
-                backgroundColor: 'white',
+                backgroundColor: 'var(--bg-primary)',
                 cursor: 'pointer'
               }}
             >
               <option value="">All Categories</option>
-              <option value="News">News</option>
-              <option value="Sports">Sports</option>
-              <option value="Opinion">Opinion</option>
-              <option value="Features">Features</option>
-              <option value="Arts & Entertainment">Arts & Entertainment</option>
-              <option value="Patton Pages">Patton Pages</option>
+              <option value="Campus News">Campus News</option>
+              <option value="Sports & Activities">Sports & Activities</option>
+              <option value="Arts & Culture">Arts & Culture</option>
+              <option value="Student Life">Student Life</option>
+              <option value="Student Profiles">Student Profiles</option>
             </select>
           </div>
         </div>
 
         {/* Loading State */}
-        {loading && (
-          <div style={{ textAlign: 'center', padding: '40px' }}>
-            <div className="loading" style={{ margin: '0 auto' }}></div>
-            <p style={{ marginTop: '12px', color: 'var(--secondary-color)' }}>Searching...</p>
-          </div>
-        )}
+        {loading && <SearchResultsSkeleton count={5} />}
 
         {/* Results */}
         {!loading && hasSearched && (
