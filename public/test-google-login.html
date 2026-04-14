@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Google Login</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 { color: #333; margin-top: 0; }
+        .status {
+            padding: 15px;
+            border-radius: 6px;
+            margin: 20px 0;
+        }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button {
+            background: #4285F4;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        button:hover { background: #357ae8; }
+        button:disabled { background: #ccc; cursor: not-allowed; }
+        .user-info {
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+        code {
+            background: #f5f5f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Test Google Login</h1>
+
+        <div id="status" class="status info">
+            Initializing...
+        </div>
+
+        <div id="user-info" style="display: none;" class="user-info">
+            <strong>Logged in as:</strong><br>
+            <div id="user-details"></div>
+        </div>
+
+        <button id="google-signin-btn" style="display: none;">
+            <svg width="18" height="18" viewBox="0 0 24 24">
+                <path fill="white" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="white" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="white" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="white" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+            </svg>
+            Sign in with Google
+        </button>
+
+        <button id="signout-btn" style="display: none; background: #dc3545;">
+            Sign Out
+        </button>
+
+        <div style="margin-top: 30px; padding: 15px; background: #fff3cd; border-radius: 6px; font-size: 14px;">
+            <strong>Note:</strong> This is a test page to verify Google login works.
+            After signing in successfully, you can use the main app at
+            <a href="http://localhost:5173/">localhost:5173</a>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js'
+        import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js'
+
+        const statusDiv = document.getElementById('status')
+        const userInfoDiv = document.getElementById('user-info')
+        const userDetailsDiv = document.getElementById('user-details')
+        const signinBtn = document.getElementById('google-signin-btn')
+        const signoutBtn = document.getElementById('signout-btn')
+
+        // Firebase config
+        const firebaseConfig = {
+            apiKey: "AIzaSyDiUNo4Xsx9A2JxwcjT45yg2GMxZleNHt0",
+            authDomain: "ibwheadlight-ee5a7.firebaseapp.com",
+            projectId: "ibwheadlight-ee5a7",
+            storageBucket: "ibwheadlight-ee5a7.firebasestorage.app",
+            messagingSenderId: "956425352524",
+            appId: "1:956425352524:web:fccfe42b81a95be0d70be9"
+        }
+
+        try {
+            const app = initializeApp(firebaseConfig)
+            const auth = getAuth(app)
+            const provider = new GoogleAuthProvider()
+
+            statusDiv.className = 'status success'
+            statusDiv.textContent = '✅ Firebase initialized! Ready to sign in.'
+            signinBtn.style.display = 'flex'
+
+            // Listen for auth state changes
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    userInfoDiv.style.display = 'block'
+                    userDetailsDiv.innerHTML = `
+                        Name: ${user.displayName || 'N/A'}<br>
+                        Email: ${user.email || 'N/A'}<br>
+                        UID: <code>${user.uid}</code>
+                    `
+                    signinBtn.style.display = 'none'
+                    signoutBtn.style.display = 'flex'
+                    statusDiv.className = 'status success'
+                    statusDiv.textContent = '✅ Successfully signed in!'
+                } else {
+                    userInfoDiv.style.display = 'none'
+                    signinBtn.style.display = 'flex'
+                    signoutBtn.style.display = 'none'
+                }
+            })
+
+            // Sign in with Google
+            signinBtn.addEventListener('click', async () => {
+                try {
+                    signinBtn.disabled = true
+                    signinBtn.textContent = 'Signing in...'
+                    statusDiv.className = 'status info'
+                    statusDiv.textContent = 'Opening Google sign-in popup...'
+
+                    const result = await signInWithPopup(auth, provider)
+                    const credential = GoogleAuthProvider.credentialFromResult(result)
+
+                    if (credential?.accessToken) {
+                        localStorage.setItem('google_access_token', credential.accessToken)
+                        console.log('Google access token saved!')
+                    }
+
+                    statusDiv.className = 'status success'
+                    statusDiv.textContent = '✅ Sign in successful!'
+                } catch (error) {
+                    console.error('Sign in error:', error)
+                    statusDiv.className = 'status error'
+                    statusDiv.innerHTML = `
+                        <strong>Sign in failed:</strong><br>
+                        ${error.message}
+                    `
+                    signinBtn.disabled = false
+                    signinBtn.innerHTML = `
+                        <svg width="18" height="18" viewBox="0 0 24 24">
+                            <path fill="white" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                        </svg>
+                        Try Again
+                    `
+                }
+            })
+
+            // Sign out
+            signoutBtn.addEventListener('click', async () => {
+                try {
+                    await signOut(auth)
+                    localStorage.removeItem('google_access_token')
+                    statusDiv.className = 'status info'
+                    statusDiv.textContent = 'Signed out successfully.'
+                } catch (error) {
+                    console.error('Sign out error:', error)
+                    statusDiv.className = 'status error'
+                    statusDiv.textContent = 'Sign out failed: ' + error.message
+                }
+            })
+
+        } catch (error) {
+            console.error('Firebase initialization error:', error)
+            statusDiv.className = 'status error'
+            statusDiv.innerHTML = `
+                <strong>Firebase initialization failed:</strong><br>
+                ${error.message}
+            `
+        }
+    </script>
+</body>
+</html>

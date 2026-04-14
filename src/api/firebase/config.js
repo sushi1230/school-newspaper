@@ -46,7 +46,7 @@ try {
     storage = getStorage(app)
     db = getFirestore(app)
     googleProvider = new GoogleAuthProvider()
-    googleProvider.addScope('https://www.googleapis.com/auth/drive.file')
+    googleProvider.addScope('https://www.googleapis.com/auth/drive')
     googleProvider.addScope('https://www.googleapis.com/auth/documents')
     isConfigured = true
     logger.info('[Firebase] Initialized successfully')

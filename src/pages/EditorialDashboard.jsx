@@ -216,10 +216,21 @@ function EditorialDashboard() {
                       </p>
                       
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <div style={{ display: 'flex', gap: 8 }}>
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                           <Link to={`/article/${submission.id}`} className="secondary" style={{ fontSize: 12 }}>
                             Preview
                           </Link>
+                          {(submission.googleDocLink || submission.driveDocUrl) && (
+                            <a
+                              href={submission.googleDocLink || submission.driveDocUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="secondary"
+                              style={{ fontSize: 12, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                            >
+                              📝 Open Google Doc
+                            </a>
+                          )}
                           <button className="secondary" style={{ fontSize: 12 }}>
                             Edit Metadata
                           </button>
@@ -281,7 +292,18 @@ function EditorialDashboard() {
                         {article.category} • Published {article.date || article.publishedDate}
                       </p>
                     </div>
-                    <div style={{ display: 'flex', gap: 8 }}>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {(article.googleDocLink || article.driveDocUrl) && (
+                        <a
+                          href={article.googleDocLink || article.driveDocUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="secondary"
+                          style={{ fontSize: 12, textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                        >
+                          📝 Doc
+                        </a>
+                      )}
                       <button className="secondary" style={{ fontSize: 12 }}>
                         Edit
                       </button>

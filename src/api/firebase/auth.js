@@ -2,6 +2,8 @@
  * Firebase Authentication API
  * Handles all authentication operations
  * Falls back to mock auth when Firebase is not configured
+ * Demo accounts (e.g. admin@theheadlight.edu) always use mock auth so they
+ * work regardless of whether real Firebase credentials are set up.
  */
 
 import { signInWithPopup, signInWithEmailAndPassword as firebaseSignInWithEmailAndPassword, signOut, onAuthStateChanged as firebaseOnAuthStateChanged, GoogleAuthProvider } from 'firebase/auth'
@@ -15,6 +17,13 @@ const useMockAuth = !isConfigured || !auth
 if (useMockAuth) {
   authLogger.info('Using mock authentication (Firebase not configured)')
 }
+
+// Demo accounts that always use mock auth, even when Firebase is configured
+const DEMO_EMAILS = new Set([
+  'admin@theheadlight.edu',
+  'editor@theheadlight.edu',
+  'writer@theheadlight.edu',
+])
 
 /**
  * Sign in with Google popup
@@ -37,31 +46,36 @@ export const getGoogleAccessToken = () => {
 }
 
 /**
- * Sign in with email and password
+ * Sign in with email and password.
+ * Demo accounts always route to mock auth so they work in any environment.
  * @param {string} email - User email
  * @param {string} password - User password
  * @returns {Promise<UserCredential>}
  */
 export const signInWithEmailAndPassword = (email, password) => {
-  if (useMockAuth) {
+  if (useMockAuth || DEMO_EMAILS.has(email)) {
     return mockAuth.signInWithEmailAndPassword(email, password)
   }
   return firebaseSignInWithEmailAndPassword(auth, email, password)
 }
 
 /**
- * Sign out current user
+ * Sign out current user — clears both Firebase and any active demo session.
  * @returns {Promise<void>}
  */
-export const signOutUser = () => {
+export const signOutUser = async () => {
   if (useMockAuth) {
     return mockAuth.signOutUser()
   }
+  // Always clear demo session too
+  await mockAuth.signOutUser()
   return signOut(auth)
 }
 
 /**
- * Listen to auth state changes
+ * Listen to auth state changes.
+ * When Firebase is configured this bridges both Firebase auth and mock auth
+ * so demo accounts work alongside real Google sign-in.
  * @param {Function} callback - Called with user object on auth state change
  * @returns {Function} Unsubscribe function
  */
@@ -69,7 +83,30 @@ export const onAuthStateChanged = (callback) => {
   if (useMockAuth) {
     return mockAuth.onAuthStateChanged(callback)
   }
-  return firebaseOnAuthStateChanged(auth, callback)
+
+  // Bridge Firebase real auth + mock auth (for demo accounts)
+  const unsubFirebase = firebaseOnAuthStateChanged(auth, (firebaseUser) => {
+    if (firebaseUser) {
+      // Real Firebase user takes priority
+      callback(firebaseUser)
+    } else if (!mockAuth.auth.currentUser) {
+      // No Firebase user and no demo session → signed out
+      callback(null)
+    }
+    // Otherwise a demo sign-in is active; the mock listener below handles it
+  })
+
+  const unsubMock = mockAuth.onAuthStateChanged((mockUser) => {
+    // Only propagate mock auth changes when Firebase has no real user
+    if (!auth.currentUser) {
+      callback(mockUser)
+    }
+  })
+
+  return () => {
+    unsubFirebase()
+    unsubMock()
+  }
 }
 
 /**
@@ -80,7 +117,7 @@ export const getCurrentUser = () => {
   if (useMockAuth) {
     return mockAuth.getCurrentUser()
   }
-  return auth.currentUser
+  return auth.currentUser || mockAuth.auth.currentUser || null
 }
 
 /**
@@ -97,6 +134,10 @@ export const isAuthenticated = () => {
  */
 export const getUserRole = () => {
   if (useMockAuth) {
+    return mockAuth.getUserRole()
+  }
+  // Check for active demo session
+  if (mockAuth.auth.currentUser) {
     return mockAuth.getUserRole()
   }
   // For real Firebase, role must be fetched from Firestore

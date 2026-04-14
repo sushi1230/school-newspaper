@@ -60,6 +60,7 @@ function Header() {
               <li><Link to="/editor">Editor Dashboard</Link></li>
               <li><Link to="/writer">Writer Dashboard</Link></li>
               <li><Link to="/editor/write">Write</Link></li>
+              <li><Link to="/google-docs">📝 Google Docs</Link></li>
               <li><Link to="/editor/productivity">Productivity</Link></li>
             </>
           )}

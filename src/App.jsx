@@ -39,6 +39,8 @@ const AdminPanel = lazy(() => import('./pages/AdminPanel'))
 const MediaManager = lazy(() => import('./pages/MediaManager'))
 const StaticPage = lazy(() => import('./pages/StaticPage'))
 const StudentArt = lazy(() => import('./pages/StudentArt'))
+const GoogleDriveIntegration = lazy(() => import('./components/GoogleDriveIntegration'))
+const GoogleDocsPage = lazy(() => import('./pages/GoogleDocsPage'))
 
 function HomePage({ featuredArticle: initialFeaturedArticle, articles }) {
   const { settings } = useSettings()
@@ -138,6 +140,7 @@ function App() {
               <Route path="/arts-entertainment" element={<ArtsEntertainment />} />
               <Route path="/podcast" element={<Podcast />} />
               <Route path="/student-art" element={<StudentArt />} />
+              <Route path="/google-docs" element={<GoogleDocsPage />} />
               <Route path="/about" element={<About />} />
               <Route path="/staff" element={<Staff />} />
               <Route path="/category/:slug" element={<Category />} />
@@ -146,9 +149,12 @@ function App() {
               <Route path="/editor" element={<EditorialDashboard />} />
               <Route path="/editor/write" element={<EditorWrite />} />
               <Route path="/editor/productivity" element={<EditorProductivity />} />
+              <Route path="/editor/google-docs" element={<GoogleDriveIntegration />} />
               <Route path="/writer" element={<WritersDashboard />} />
+              <Route path="/writer/google-docs" element={<GoogleDriveIntegration />} />
               <Route path="/admin" element={<AdminPanel />} />
               <Route path="/admin/media" element={<MediaManager />} />
+              <Route path="/admin/google-docs" element={<GoogleDriveIntegration />} />
               <Route path="/privacy" element={<StaticPage />} />
               <Route path="/terms" element={<StaticPage />} />
               <Route path="/accessibility" element={<StaticPage />} />

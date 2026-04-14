@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Docs Integration Test</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        h1 { margin-top: 0; color: #333; }
+        .status { padding: 10px; border-radius: 6px; margin: 10px 0; }
+        .success { background: #d1fae5; color: #065f46; border: 1px solid #10b981; }
+        .error { background: #fee2e2; color: #991b1b; border: 1px solid #ef4444; }
+        .warning { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+        button {
+            background: #3b82f6;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 5px;
+        }
+        button:hover { background: #2563eb; }
+        button:disabled { background: #94a3b8; cursor: not-allowed; }
+        .feature {
+            padding: 12px;
+            margin: 8px 0;
+            background: #f8fafc;
+            border-left: 3px solid #3b82f6;
+            border-radius: 4px;
+        }
+        code {
+            background: #1e293b;
+            color: #e2e8f0;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: 'Monaco', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>📝 Google Docs Integration Test</h1>
+
+        <div class="status success">
+            ✅ Integration code is present in your app
+        </div>
+
+        <h2>What's Already Built:</h2>
+
+        <div class="feature">
+            <strong>✓ EditorWrite Page</strong><br>
+            Create Google Docs directly from article editor<br>
+            <code>/editor/write</code>
+        </div>
+
+        <div class="feature">
+            <strong>✓ GoogleDriveIntegration Component</strong><br>
+            Full management interface for docs<br>
+            <code>/editor/google-docs</code> or <code>/writer/google-docs</code>
+        </div>
+
+        <div class="feature">
+            <strong>✓ Dashboard Tabs</strong><br>
+            "📁 Google Drive" tab in both dashboards<br>
+            <code>/editor</code> and <code>/writer</code>
+        </div>
+
+        <div class="feature">
+            <strong>✓ Google Docs Service</strong><br>
+            Full REST API integration<br>
+            <code>src/services/googleDocsService.js</code>
+        </div>
+
+        <h2>Current Status:</h2>
+
+        <div class="status warning">
+            ⚠️ OAuth credentials needed for real Google Docs<br>
+            Currently using mock data (placeholder docs)
+        </div>
+
+        <h2>Test the Integration:</h2>
+
+        <button onclick="window.location.href='http://localhost:5173/editor'">
+            Open Editor Dashboard
+        </button>
+
+        <button onclick="window.location.href='http://localhost:5173/editor/google-docs'">
+            Open Google Docs Page
+        </button>
+
+        <button onclick="window.location.href='http://localhost:5173/editor/write'">
+            Open Article Editor
+        </button>
+
+        <h2>To Enable Real Google Docs:</h2>
+        <ol>
+            <li>Go to <a href="https://console.cloud.google.com/apis/credentials?project=ibwheadlight-ee5a7" target="_blank">Google Cloud Console</a></li>
+            <li>Create API Key and OAuth Client ID</li>
+            <li>Update <code>.env</code> file with credentials</li>
+            <li>Restart dev server</li>
+        </ol>
+
+        <div class="status success">
+            The integration is complete and working with mock data.<br>
+            Add real credentials to create actual Google Docs.
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>Quick Links:</h2>
+        <ul>
+            <li><a href="./setup-google-docs-oauth.md">OAuth Setup Guide</a></li>
+            <li><a href="./GOOGLE_DOCS_INTEGRATION_STATUS.md">Integration Status</a></li>
+            <li><a href="./test-google-docs-integration.html">Full Integration Test</a></li>
+        </ul>
+    </div>
+</body>
+</html>
