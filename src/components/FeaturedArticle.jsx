@@ -2,14 +2,20 @@ import './FeaturedArticle.css'
 import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PropTypes from 'prop-types'
+import { useSettings } from '../context/SettingsContext'
 
 function FeaturedArticle({ articles }) {
   const navigate = useNavigate()
+  const { settings } = useSettings()
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isTransitioning, setIsTransitioning] = useState(false)
 
   const currentArticle = articles[currentIndex]
   const showVideo = Boolean(currentArticle?.videoClip)
+
+  // Get rotation settings with defaults
+  const autoRotate = settings?.featuredArticle?.autoRotate ?? true
+  const rotationInterval = settings?.featuredArticle?.rotationInterval ?? 12000
 
   const goTo = (index) => {
     setIsTransitioning(true)
@@ -29,19 +35,19 @@ function FeaturedArticle({ articles }) {
     goTo((currentIndex + 1) % articles.length)
   }
 
-  // Auto-rotate every 6 seconds
+  // Auto-rotate based on settings
   useEffect(() => {
-    if (articles.length > 1) {
+    if (articles.length > 1 && autoRotate) {
       const timer = setInterval(() => {
         setIsTransitioning(true)
         setTimeout(() => {
           setCurrentIndex((prev) => (prev + 1) % articles.length)
           setIsTransitioning(false)
         }, 300)
-      }, 6000)
+      }, rotationInterval)
       return () => clearInterval(timer)
     }
-  }, [articles.length])
+  }, [articles.length, autoRotate, rotationInterval])
 
   return (
     <section
