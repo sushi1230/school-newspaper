@@ -33,11 +33,23 @@ class GoogleIntegrationService {
         ].join(' ')
       })
 
+      // Verify APIs are properly initialized
       this.authInstance = this.gapi.auth2.getAuthInstance()
       this.driveApi = this.gapi.client.drive
       this.sheetsApi = this.gapi.client.sheets
-      this.isInitialized = true
 
+      // Validate that all required APIs are available
+      if (!this.authInstance) {
+        throw new Error('Google Auth API not properly initialized')
+      }
+      if (!this.driveApi) {
+        console.warn('Google Drive API not available')
+      }
+      if (!this.sheetsApi) {
+        console.warn('Google Sheets API not available')
+      }
+
+      this.isInitialized = true
       console.log('Google APIs initialized successfully')
     } catch (error) {
       console.error('Failed to initialize Google APIs:', error)
@@ -70,6 +82,10 @@ class GoogleIntegrationService {
   async signIn() {
     if (!this.isInitialized) {
       await this.initialize()
+    }
+
+    if (!this.authInstance) {
+      throw new Error('Google Auth not initialized')
     }
 
     try {
@@ -109,6 +125,10 @@ class GoogleIntegrationService {
       await this.initialize()
     }
 
+    if (!this.driveApi) {
+      throw new Error('Google Drive API not available')
+    }
+
     try {
       let q = query
       if (folderId) {
@@ -135,6 +155,10 @@ class GoogleIntegrationService {
   async createDriveFile(name, content, mimeType = 'text/plain') {
     if (!this.isInitialized) {
       await this.initialize()
+    }
+
+    if (!this.driveApi) {
+      throw new Error('Google Drive API not available')
     }
 
     try {
@@ -169,6 +193,10 @@ class GoogleIntegrationService {
       await this.initialize()
     }
 
+    if (!this.sheetsApi) {
+      throw new Error('Google Sheets API not available')
+    }
+
     try {
       const response = await this.sheetsApi.spreadsheets.values.get({
         spreadsheetId: spreadsheetId,
@@ -185,6 +213,10 @@ class GoogleIntegrationService {
   async updateSheetData(spreadsheetId, range, values) {
     if (!this.isInitialized) {
       await this.initialize()
+    }
+
+    if (!this.sheetsApi) {
+      throw new Error('Google Sheets API not available')
     }
 
     try {
@@ -207,6 +239,10 @@ class GoogleIntegrationService {
   async appendSheetData(spreadsheetId, range, values) {
     if (!this.isInitialized) {
       await this.initialize()
+    }
+
+    if (!this.sheetsApi) {
+      throw new Error('Google Sheets API not available')
     }
 
     try {

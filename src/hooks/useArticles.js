@@ -92,6 +92,7 @@ export function useArticles() {
     const articleWithId = { ...articleData, id: ref.id }
 
     // Try to sync to Google Sheets with retry logic
+    let syncStatus = { success: true, error: null }
     try {
       await retryAsync(
         () => googleSheetsService.syncArticleToSheet(articleWithId),
@@ -102,6 +103,7 @@ export function useArticles() {
       await updateDoc(doc(db, ARTICLES, ref.id), { sheetsSyncStatus: 'synced' }).catch(() => {})
       articleLogger.info('Article synced to Google Sheets successfully', { id: ref.id })
     } catch (err) {
+      syncStatus = { success: false, error: err.message || 'Failed to sync to Google Sheets' }
       articleLogger.error('Failed to sync article to Sheets after retries', err)
       // Mark sync as failed but don't block article creation
       try {
@@ -115,11 +117,11 @@ export function useArticles() {
       // Note: We don't throw here - article creation should succeed even if Sheets sync fails
     }
 
-    return articleWithId
+    return { article: articleWithId, syncStatus }
   }
 
   async function updateArticle(id, updates) {
-    if (!db) return
+    if (!db) return { success: false, error: 'Database not initialized' }
 
     const updatedData = {
       ...updates,
@@ -131,6 +133,7 @@ export function useArticles() {
     await updateDoc(doc(db, ARTICLES, id), updatedData)
 
     // Try to sync to Google Sheets with retry logic
+    let syncStatus = { success: true, error: null }
     try {
       const article = await getArticle(id)
       if (article) {
@@ -143,6 +146,7 @@ export function useArticles() {
         await updateDoc(doc(db, ARTICLES, id), { sheetsSyncStatus: 'synced' }).catch(() => {})
       }
     } catch (err) {
+      syncStatus = { success: false, error: err.message || 'Failed to sync to Google Sheets' }
       articleLogger.error('Failed to sync article update to Sheets after retries', err)
       // Mark sync as failed but don't block the update
       try {
@@ -154,6 +158,8 @@ export function useArticles() {
         articleLogger.error('Failed to update sync status', updateErr)
       }
     }
+
+    return syncStatus
   }
 
   async function removeArticle(id) {

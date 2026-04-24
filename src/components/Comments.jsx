@@ -13,6 +13,13 @@ function Comments({ articleId }) {
   // Load comments
   useEffect(() => {
     async function loadComments() {
+      // Check if Firebase is initialized
+      if (!db) {
+        console.warn('Firebase not initialized, comments unavailable')
+        setLoading(false)
+        return
+      }
+
       try {
         const q = query(
           collection(db, 'comments'),
@@ -42,6 +49,11 @@ function Comments({ articleId }) {
   // Submit comment
   async function handleSubmit(e) {
     e.preventDefault()
+
+    if (!db) {
+      alert('Comments are currently unavailable. Please try again later.')
+      return
+    }
 
     if (!currentUser) {
       alert('Please sign in to comment')
