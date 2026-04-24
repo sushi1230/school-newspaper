@@ -6,12 +6,17 @@
   border: none;
   border-radius: var(--radius-xl);
   cursor: pointer;
-  transition: opacity 0.3s ease, box-shadow 0.3s ease;
+  transition: opacity 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;
   box-shadow: var(--shadow-lg);
 }
 
 .featured-article.transitioning {
-  opacity: 0.85;
+  opacity: 0.6;
+}
+
+.featured-article.transitioning .featured-content {
+  transform: translateY(10px);
+  opacity: 0.7;
 }
 
 .featured-image {
@@ -44,6 +49,7 @@
     transparent 100%);
   color: var(--pure-white);
   z-index: 3;
+  transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.4s ease;
 }
 
 .category-tag {
@@ -171,6 +177,7 @@
 }
 
 .dot {
+  position: relative;
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -179,6 +186,7 @@
   cursor: pointer;
   transition: all var(--transition-base);
   padding: 0;
+  overflow: hidden;
 }
 
 .dot:hover {
@@ -190,6 +198,27 @@
   background: var(--pure-white);
   width: 24px;
   border-radius: 5px;
+}
+
+.dot-progress {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.4);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: progressBar linear forwards;
+}
+
+@keyframes progressBar {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
 }
 
 /* Responsive */

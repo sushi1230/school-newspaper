@@ -9,6 +9,7 @@ function FeaturedArticle({ articles }) {
   const { settings } = useSettings()
   const [currentIndex, setCurrentIndex] = useState(0)
   const [isTransitioning, setIsTransitioning] = useState(false)
+  const [isPaused, setIsPaused] = useState(false)
 
   const currentArticle = articles[currentIndex]
   const showVideo = Boolean(currentArticle?.videoClip)
@@ -22,7 +23,7 @@ function FeaturedArticle({ articles }) {
     setTimeout(() => {
       setCurrentIndex(index)
       setIsTransitioning(false)
-    }, 300)
+    }, 400)
   }
 
   const handlePrev = (e) => {
@@ -35,25 +36,35 @@ function FeaturedArticle({ articles }) {
     goTo((currentIndex + 1) % articles.length)
   }
 
-  // Auto-rotate based on settings
+  const handleMouseEnter = () => {
+    setIsPaused(true)
+  }
+
+  const handleMouseLeave = () => {
+    setIsPaused(false)
+  }
+
+  // Auto-rotate based on settings (pause on hover)
   useEffect(() => {
-    if (articles.length > 1 && autoRotate) {
+    if (articles.length > 1 && autoRotate && !isPaused) {
       const timer = setInterval(() => {
         setIsTransitioning(true)
         setTimeout(() => {
           setCurrentIndex((prev) => (prev + 1) % articles.length)
           setIsTransitioning(false)
-        }, 300)
+        }, 400)
       }, rotationInterval)
       return () => clearInterval(timer)
     }
-  }, [articles.length, autoRotate, rotationInterval])
+  }, [articles.length, autoRotate, rotationInterval, isPaused])
 
   return (
     <section
       className={`featured-article ${isTransitioning ? 'transitioning' : ''}`}
       role="region"
       aria-label="Featured article"
+      onMouseEnter={handleMouseEnter}
+      onMouseLeave={handleMouseLeave}
     >
       <div className="featured-image">
         {showVideo ? (
@@ -94,7 +105,14 @@ function FeaturedArticle({ articles }) {
                 aria-label={`Article ${i + 1}`}
                 aria-selected={i === currentIndex}
                 role="tab"
-              />
+              >
+                {autoRotate && !isPaused && i === currentIndex && (
+                  <span
+                    className="dot-progress"
+                    style={{ animationDuration: `${rotationInterval}ms` }}
+                  />
+                )}
+              </button>
             ))}
           </div>
         </>
