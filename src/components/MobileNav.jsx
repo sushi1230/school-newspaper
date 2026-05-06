@@ -1,9 +1,11 @@
 import './MobileNav.css'
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 
 function MobileNav({ isOpen, onClose, role }) {
   const location = useLocation()
+  const { user, signOut } = useAuth()
 
   // Close menu when route changes
   useEffect(() => {
@@ -103,6 +105,30 @@ function MobileNav({ isOpen, onClose, role }) {
 
           {role === 'admin' && (
             <li><Link to="/admin">Admin</Link></li>
+          )}
+
+          <li className="mobile-nav-divider"></li>
+          {user ? (
+            <li>
+              <button
+                onClick={() => signOut()}
+                style={{
+                  width: '100%',
+                  padding: '12px 16px',
+                  textAlign: 'left',
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-primary)',
+                  fontSize: '16px',
+                  cursor: 'pointer',
+                  fontFamily: 'inherit'
+                }}
+              >
+                Sign Out
+              </button>
+            </li>
+          ) : (
+            <li><Link to="/login">Sign In</Link></li>
           )}
         </ul>
       </nav>

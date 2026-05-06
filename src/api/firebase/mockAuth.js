@@ -91,7 +91,9 @@ class MockAuth {
           })
         } else {
           authLogger.warn('Mock sign in failed - invalid credentials', { email })
-          reject(new Error('Invalid email or password'))
+          const error = new Error('Invalid email or password')
+          error.code = 'auth/invalid-credential'
+          reject(error)
         }
       }, 800) // Simulate network delay
     })

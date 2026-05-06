@@ -1,28 +1,132 @@
 // Google Drive Integration Service
-// Handles integration with "The Headlight Website 25-26" Google Drive folder
+// Client-side OAuth 2.0 integration (works on Firebase free tier!)
+
+// Google API configuration
+const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY;
+const DISCOVERY_DOCS = [
+  'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest',
+  'https://docs.googleapis.com/$discovery/rest?version=v1'
+];
+const SCOPES = 'https://www.googleapis.com/auth/drive.file https://www.googleapis.com/auth/documents';
 
 class GoogleDriveService {
   constructor() {
-    this.folderName = "The Headlight Website 25-26"
+    this.folderName = "The Headlight Articles"
     this.folderId = null
     this.isInitialized = false
+    this.isSignedIn = false
+    this.gapiLoaded = false
   }
 
-  // Initialize the service and find the folder
+  // Load Google API client library
+  async loadGapi() {
+    if (this.gapiLoaded) return;
+
+    return new Promise((resolve, reject) => {
+      // Check if gapi is already loaded
+      if (window.gapi) {
+        this.gapiLoaded = true;
+        resolve();
+        return;
+      }
+
+      // Load gapi script
+      const script = document.createElement('script');
+      script.src = 'https://apis.google.com/js/api.js';
+      script.onload = () => {
+        window.gapi.load('client:auth2', () => {
+          this.gapiLoaded = true;
+          resolve();
+        });
+      };
+      script.onerror = reject;
+      document.body.appendChild(script);
+    });
+  }
+
+  // Initialize the service
   async initialize() {
-    if (this.isInitialized) return
+    if (this.isInitialized) return;
 
     try {
-      // In a real implementation, this would use Google Drive API
-      // For now, we'll simulate the folder structure
-      this.folderId = "1ABC123DEF456GHI789" // Mock folder ID
-      this.isInitialized = true
-      
-      console.log(`Google Drive integration initialized with folder: ${this.folderName}`)
+      // Load Google API
+      await this.loadGapi();
+
+      // Check if CLIENT_ID is configured
+      if (!CLIENT_ID) {
+        console.warn('Google Client ID not configured. Using mock mode.');
+        console.warn('Add VITE_GOOGLE_CLIENT_ID to your .env file');
+        this.useMockMode();
+        return;
+      }
+
+      // Initialize Google API client
+      await window.gapi.client.init({
+        apiKey: API_KEY || '',
+        clientId: CLIENT_ID,
+        discoveryDocs: DISCOVERY_DOCS,
+        scope: SCOPES
+      });
+
+      // Listen for sign-in state changes
+      window.gapi.auth2.getAuthInstance().isSignedIn.listen((isSignedIn) => {
+        this.isSignedIn = isSignedIn;
+      });
+
+      // Set initial sign-in state
+      this.isSignedIn = window.gapi.auth2.getAuthInstance().isSignedIn.get();
+      this.isInitialized = true;
+
+      console.log('Google Drive integration initialized (OAuth 2.0)');
+      console.log('Signed in:', this.isSignedIn);
     } catch (error) {
-      console.error('Failed to initialize Google Drive service:', error)
-      throw error
+      console.error('Failed to initialize Google Drive service:', error);
+      console.warn('Falling back to mock mode');
+      this.useMockMode();
     }
+  }
+
+  // Fallback to mock mode if OAuth not configured
+  useMockMode() {
+    this.folderId = "1ABC123DEF456GHI789"; // Mock folder ID
+    this.isInitialized = true;
+    this.mockMode = true;
+    console.log('Google Drive running in MOCK mode');
+  }
+
+  // Sign in to Google
+  async signIn() {
+    if (this.mockMode) {
+      console.warn('Sign in not available in mock mode');
+      return false;
+    }
+
+    await this.initialize();
+
+    try {
+      await window.gapi.auth2.getAuthInstance().signIn();
+      this.isSignedIn = true;
+      return true;
+    } catch (error) {
+      console.error('Sign in failed:', error);
+      return false;
+    }
+  }
+
+  // Sign out
+  async signOut() {
+    if (this.mockMode) return;
+
+    await this.initialize();
+    await window.gapi.auth2.getAuthInstance().signOut();
+    this.isSignedIn = false;
+  }
+
+  // Check if user is signed in
+  async checkSignIn() {
+    await this.initialize();
+    return this.isSignedIn;
   }
 
   // Get folder contents (simulated)
@@ -117,17 +221,118 @@ class GoogleDriveService {
     }
   }
 
-  // Create new document
-  async createDocument(name, folderId, template = null) {
-    await this.initialize()
-    
-    console.log(`Creating document "${name}" in folder ${folderId}`)
-    
-    return {
-      id: `doc_${Date.now()}`,
-      name: name,
-      url: `https://docs.google.com/document/d/doc_${Date.now()}/edit`,
-      createdAt: new Date().toISOString()
+  // Create new Google Doc
+  async createDocument(name, folderId = null) {
+    await this.initialize();
+
+    // Mock mode fallback
+    if (this.mockMode) {
+      console.log(`[MOCK] Creating document "${name}"`);
+      return {
+        id: `doc_${Date.now()}`,
+        name: name,
+        url: `https://docs.google.com/document/d/doc_${Date.now()}/edit`,
+        createdAt: new Date().toISOString()
+      };
+    }
+
+    // Check if signed in
+    if (!this.isSignedIn) {
+      const signedIn = await this.signIn();
+      if (!signedIn) {
+        throw new Error('User must sign in to create documents');
+      }
+    }
+
+    try {
+      // Create metadata
+      const metadata = {
+        name: name || 'Untitled Article',
+        mimeType: 'application/vnd.google-apps.document',
+        parents: folderId ? [folderId] : []
+      };
+
+      // Create document
+      const response = await window.gapi.client.drive.files.create({
+        resource: metadata,
+        fields: 'id,name,webViewLink,createdTime'
+      });
+
+      const doc = response.result;
+
+      console.log(`Created Google Doc: ${doc.name} (${doc.id})`);
+
+      return {
+        id: doc.id,
+        name: doc.name,
+        url: doc.webViewLink,
+        createdAt: doc.createdTime
+      };
+    } catch (error) {
+      console.error('Error creating document:', error);
+      throw new Error(`Failed to create document: ${error.message}`);
+    }
+  }
+
+  // Get document content
+  async getDocumentContent(docId) {
+    await this.initialize();
+
+    if (this.mockMode) {
+      return {
+        title: 'Mock Document',
+        content: 'This is mock content',
+        html: '<p>This is mock content</p>'
+      };
+    }
+
+    if (!this.isSignedIn) {
+      throw new Error('User must sign in to access documents');
+    }
+
+    try {
+      const response = await window.gapi.client.docs.documents.get({
+        documentId: docId
+      });
+
+      const doc = response.result;
+
+      // Extract text content
+      let textContent = '';
+      let htmlContent = '';
+
+      if (doc.body && doc.body.content) {
+        for (const element of doc.body.content) {
+          if (element.paragraph) {
+            for (const textElement of element.paragraph.elements || []) {
+              if (textElement.textRun) {
+                const text = textElement.textRun.content || '';
+                textContent += text;
+
+                // Apply basic formatting
+                let styledText = text;
+                const style = textElement.textRun.textStyle || {};
+
+                if (style.bold) styledText = `<strong>${styledText}</strong>`;
+                if (style.italic) styledText = `<em>${styledText}</em>`;
+                if (style.link) styledText = `<a href="${style.link.url}">${styledText}</a>`;
+
+                htmlContent += styledText;
+              }
+            }
+            htmlContent += '<br>';
+          }
+        }
+      }
+
+      return {
+        title: doc.title,
+        content: textContent,
+        html: htmlContent
+      };
+    } catch (error) {
+      console.error('Error getting document:', error);
+      throw new Error(`Failed to get document: ${error.message}`);
     }
   }
 

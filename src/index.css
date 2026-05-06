@@ -46,17 +46,18 @@
   --sage-muted: #7a9e84;
   --ivory-cream: #f5f0e8;
 
-  /* Typography */
-  --font-display: 'Playfair Display', Georgia, serif;
-  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  /* Typography - Professional News Style */
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', monospace;
 
-  /* Fluid Typography Scale */
-  --font-size-xs: clamp(0.75rem, 0.7rem + 0.25vw, 0.875rem);
-  --font-size-sm: clamp(0.875rem, 0.8rem + 0.375vw, 1rem);
-  --font-size-base: clamp(1rem, 0.95rem + 0.25vw, 1.125rem);
-  --font-size-lg: clamp(1.125rem, 1rem + 0.625vw, 1.375rem);
-  --font-size-xl: clamp(1.375rem, 1.2rem + 0.875vw, 1.75rem);
-  --font-size-2xl: clamp(1.75rem, 1.5rem + 1.25vw, 2.5rem);
+  /* Refined Typography Scale - Better readability */
+  --font-size-xs: clamp(0.8125rem, 0.75rem + 0.25vw, 0.875rem);
+  --font-size-sm: clamp(0.9375rem, 0.875rem + 0.25vw, 1rem);
+  --font-size-base: clamp(1rem, 0.95rem + 0.25vw, 1.0625rem);
+  --font-size-lg: clamp(1.125rem, 1.05rem + 0.375vw, 1.25rem);
+  --font-size-xl: clamp(1.5rem, 1.35rem + 0.75vw, 1.875rem);
+  --font-size-2xl: clamp(2rem, 1.75rem + 1.25vw, 2.75rem);
   --font-size-3xl: clamp(2.5rem, 2rem + 2.5vw, 3.5rem);
 
   /* Spacing Scale - Reduced for cleaner design */
@@ -86,12 +87,12 @@
   --radius-xl: 20px;
   --radius-pill: 999px;
 
-  /* Shadow Scale - Modern layered shadows */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-base: 0 2px 6px rgba(0, 0, 0, 0.07), 0 1px 3px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.09), 0 2px 4px rgba(0, 0, 0, 0.05);
-  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.10), 0 3px 8px rgba(0, 0, 0, 0.06);
-  --shadow-hover: 0 8px 24px rgba(26, 77, 46, 0.15), 0 3px 8px rgba(26, 77, 46, 0.08);
+  /* Shadow Scale - Subtle professional shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
+  --shadow-base: 0 1px 3px rgba(0, 0, 0, 0.05), 0 2px 6px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 2px 8px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 4px 16px rgba(0, 0, 0, 0.08), 0 8px 24px rgba(0, 0, 0, 0.05);
+  --shadow-hover: 0 4px 20px rgba(26, 77, 46, 0.12), 0 8px 32px rgba(26, 77, 46, 0.06);
 
   /* Transition Tokens */
   --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
