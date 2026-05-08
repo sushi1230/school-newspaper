@@ -23,6 +23,24 @@ const DEMO_EMAILS = new Set([
   'admin@theheadlight.edu',
   'editor@theheadlight.edu',
   'writer@theheadlight.edu',
+  // Real Editor Accounts
+  'ldevlin4804@student.pps.net',
+  'eblaine9994@student.pps.net',
+  'mmalempati0016@student.pps.net',
+  'mpearson3573@student.pps.net',
+  'mstone1989@student.pps.net',
+  'njaitla8485@student.pps.net',
+  'nmende3005@student.pps.net',
+  'scoltoff0813@student.pps.net',
+  'tginsberg5881@student.pps.net',
+  'jolson7724@student.pps.net',
+  'jvaron0301@student.pps.net',
+  'vpascual1013@student.pps.net',
+  'sreuther3302@student.pps.net',
+  'thoward3569@student.pps.net',
+  'preynolds1856@student.pps.net',
+  'athompson9908@student.pps.net',
+  'wfagan5911@student.pps.net',
 ])
 
 /**

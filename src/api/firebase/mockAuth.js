@@ -39,6 +39,143 @@ const MOCK_USERS = {
     photoURL: 'https://via.placeholder.com/150',
     emailVerified: true,
     role: 'reader'
+  },
+  // Real Editor Accounts
+  'ldevlin4804@student.pps.net': {
+    uid: 'editor-lauren',
+    email: 'ldevlin4804@student.pps.net',
+    displayName: 'Lauren (Editor-in-Chief)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'admin'
+  },
+  'eblaine9994@student.pps.net': {
+    uid: 'editor-eloise',
+    email: 'eblaine9994@student.pps.net',
+    displayName: 'Eloise (Managing Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'admin'
+  },
+  'mmalempati0016@student.pps.net': {
+    uid: 'editor-malia',
+    email: 'mmalempati0016@student.pps.net',
+    displayName: 'Malia M. (Publishing Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'editor'
+  },
+  'mpearson3573@student.pps.net': {
+    uid: 'editor-maggie',
+    email: 'mpearson3573@student.pps.net',
+    displayName: 'Maggie (Section Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'editor'
+  },
+  'mstone1989@student.pps.net': {
+    uid: 'editor-malija',
+    email: 'mstone1989@student.pps.net',
+    displayName: 'Malija S. (Section Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'editor'
+  },
+  'njaitla8485@student.pps.net': {
+    uid: 'editor-naima',
+    email: 'njaitla8485@student.pps.net',
+    displayName: 'Naima (Section Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'editor'
+  },
+  'nmende3005@student.pps.net': {
+    uid: 'editor-neea',
+    email: 'nmende3005@student.pps.net',
+    displayName: 'Neea (Section Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'editor'
+  },
+  'scoltoff0813@student.pps.net': {
+    uid: 'editor-shara',
+    email: 'scoltoff0813@student.pps.net',
+    displayName: 'Shara (Section Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'editor'
+  },
+  'tginsberg5881@student.pps.net': {
+    uid: 'editor-tobias',
+    email: 'tginsberg5881@student.pps.net',
+    displayName: 'Tobias (Section Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'editor'
+  },
+  'jolson7724@student.pps.net': {
+    uid: 'editor-jonas',
+    email: 'jolson7724@student.pps.net',
+    displayName: 'Jonas (Copy Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'writer'
+  },
+  'jvaron0301@student.pps.net': {
+    uid: 'editor-josephine',
+    email: 'jvaron0301@student.pps.net',
+    displayName: 'Josephine (Copy Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'writer'
+  },
+  'vpascual1013@student.pps.net': {
+    uid: 'editor-vince',
+    email: 'vpascual1013@student.pps.net',
+    displayName: 'Vince (Copy Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'writer'
+  },
+  'sreuther3302@student.pps.net': {
+    uid: 'editor-shayla',
+    email: 'sreuther3302@student.pps.net',
+    displayName: 'Shayla (Marketing Officer)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'writer'
+  },
+  'thoward3569@student.pps.net': {
+    uid: 'editor-taylor',
+    email: 'thoward3569@student.pps.net',
+    displayName: 'Taylor (Marketing Officer)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'writer'
+  },
+  'preynolds1856@student.pps.net': {
+    uid: 'editor-jj',
+    email: 'preynolds1856@student.pps.net',
+    displayName: 'JJ (Multimedia Editor)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'editor'
+  },
+  'athompson9908@student.pps.net': {
+    uid: 'editor-ava',
+    email: 'athompson9908@student.pps.net',
+    displayName: 'Ava (Head of Design)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'editor'
+  },
+  'wfagan5911@student.pps.net': {
+    uid: 'editor-witnee',
+    email: 'wfagan5911@student.pps.net',
+    displayName: 'Witnee (Liaison)',
+    photoURL: 'https://via.placeholder.com/150',
+    emailVerified: true,
+    role: 'admin'
   }
 }
 
@@ -46,7 +183,25 @@ const MOCK_USERS = {
 const DEMO_CREDENTIALS = {
   'admin@theheadlight.edu': 'admin123',
   'editor@theheadlight.edu': 'editor123',
-  'writer@theheadlight.edu': 'writer123'
+  'writer@theheadlight.edu': 'writer123',
+  // Real Editor Passwords
+  'ldevlin4804@student.pps.net': 'Headlight2024!',
+  'eblaine9994@student.pps.net': 'NewsDesk2024!',
+  'mmalempati0016@student.pps.net': 'Publish2024!',
+  'mpearson3573@student.pps.net': 'Section2024!',
+  'mstone1989@student.pps.net': 'Editor2024!',
+  'njaitla8485@student.pps.net': 'Stories2024!',
+  'nmende3005@student.pps.net': 'Articles2024!',
+  'scoltoff0813@student.pps.net': 'Content2024!',
+  'tginsberg5881@student.pps.net': 'Journal2024!',
+  'jolson7724@student.pps.net': 'CopyEdit2024!',
+  'jvaron0301@student.pps.net': 'Proofread2024!',
+  'vpascual1013@student.pps.net': 'Grammar2024!',
+  'sreuther3302@student.pps.net': 'Marketing2024!',
+  'thoward3569@student.pps.net': 'Promote2024!',
+  'preynolds1856@student.pps.net': 'Media2024!',
+  'athompson9908@student.pps.net': 'Design2024!',
+  'wfagan5911@student.pps.net': 'Liaison2024!'
 }
 
 class MockAuth {
@@ -166,6 +321,12 @@ export const signInWithGoogle = () => {
 
 export const signInWithEmailAndPassword = (email, password) => {
   authLogger.debug('Initiating mock email/password sign-in', { email })
+  return mockAuth.signInWithEmailAndPassword(email, password)
+}
+
+export const createUserWithEmailAndPassword = (email, password) => {
+  authLogger.debug('Initiating mock email/password sign-up', { email })
+  // For mock auth, just sign in - all accounts are pre-created
   return mockAuth.signInWithEmailAndPassword(email, password)
 }
 

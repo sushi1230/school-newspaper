@@ -20,14 +20,44 @@
   padding: var(--space-xl) var(--space-lg) 0;
 }
 
-/* Magazine-Style Content Wrapper */
-.content-wrapper {
+/* Layout Container with Sidebar */
+.layout-container {
   max-width: var(--container-primary);
   margin: 0 auto;
-  padding: 0 var(--space-lg);
+  padding: 0 var(--space-lg) var(--space-xl);
+  display: grid;
+  grid-template-columns: 1fr 320px;
+  gap: var(--space-xl);
+  align-items: start;
+}
+
+/* Main Content Wrapper */
+.content-wrapper {
   display: flex;
   flex-direction: column;
   gap: var(--space-2xl);
+}
+
+/* Sidebar */
+.sidebar {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.sidebar-section {
+  background: var(--pure-white);
+  padding: var(--space-lg);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--transition-base);
+}
+
+.sidebar-section:hover {
+  box-shadow: var(--shadow-base);
 }
 
 /* Section Headers - Clean professional style */
@@ -62,30 +92,22 @@
   gap: var(--space-lg);
 }
 
-/* Integrated Content (former sidebar) */
-.integrated-content {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-lg);
-  margin-top: var(--space-xl);
-  padding-top: var(--space-xl);
-  border-top: 2px solid var(--border-color);
-}
+/* Responsive Layout */
+@media (max-width: 1024px) {
+  .layout-container {
+    grid-template-columns: 1fr;
+  }
 
-.integrated-content > section {
-  background: var(--pure-white);
-  padding: var(--space-lg);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow var(--transition-base);
+  .sidebar {
+    position: static;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-lg);
+    margin-top: var(--space-xl);
+    padding-top: var(--space-xl);
+    border-top: 2px solid var(--border-color);
+  }
 }
-
-.integrated-content > section:hover {
-  box-shadow: var(--shadow-base);
-}
-
-/* No more fixed sidebar - removed for magazine layout */
 
 /* Professional Typography */
 h1, h2, h3, h4, h5, h6 {

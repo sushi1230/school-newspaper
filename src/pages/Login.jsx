@@ -13,12 +13,18 @@ function Login() {
   const { signIn, signInWithEmail, signUpWithEmail, user, role, loading: authLoading } = useAuth()
   const navigate = useNavigate()
 
+  // Debug logging
+  useEffect(() => {
+    console.log('[Login] Auth state:', { user: user?.email, role, authLoading })
+  }, [user, role, authLoading])
+
   // Redirect if already logged in — wait for auth loading to finish so role is set
   useEffect(() => {
     if (!authLoading && user) {
       const redirectPath = role === 'admin' ? '/admin' :
                          role === 'editor' ? '/editor' :
                          role === 'writer' ? '/writer' : '/'
+      console.log('Redirecting to:', redirectPath, 'Role:', role)
       navigate(redirectPath)
     }
   }, [user, role, authLoading, navigate])
@@ -46,6 +52,8 @@ function Login() {
       setLoading(true)
       setError('')
       await signInWithEmail(email, password)
+      // Redirect will be handled by useEffect after auth state updates
+      console.log('Sign in successful, waiting for redirect...')
     } catch (error) {
       const code = error.code || ''
       if (code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password') {
@@ -61,7 +69,6 @@ function Login() {
       } else {
         setError(error.message || 'Sign in failed. Please try again.')
       }
-    } finally {
       setLoading(false)
     }
   }
@@ -366,10 +373,26 @@ function Login() {
           Use your personal email (e.g. Gmail) — PPS school accounts are not supported for login.
         </div>
 
-        <div style={{ textAlign: 'center', marginTop: 20 }}>
+        <div style={{ textAlign: 'center', marginTop: 20, display: 'flex', flexDirection: 'column', gap: 8 }}>
           <a href="/" style={{ color: 'var(--accent-color)', fontSize: 14 }}>
             Back to Homepage
           </a>
+          <button
+            onClick={() => {
+              localStorage.clear()
+              window.location.reload()
+            }}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-secondary)',
+              fontSize: 12,
+              cursor: 'pointer',
+              textDecoration: 'underline'
+            }}
+          >
+            Clear Session & Reload
+          </button>
         </div>
       </div>
     </main>

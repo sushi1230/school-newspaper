@@ -88,51 +88,6 @@ function Header() {
           )}
         </button>
 
-        {/* Login/Logout button */}
-        {user ? (
-          <button
-            className="auth-button"
-            onClick={() => signOut()}
-            aria-label="Sign out"
-            style={{
-              padding: '8px 16px',
-              marginLeft: '12px',
-              borderRadius: '6px',
-              border: '1px solid var(--border-color)',
-              backgroundColor: 'var(--bg-secondary)',
-              color: 'var(--text-primary)',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '500',
-              transition: 'all 0.2s'
-            }}
-          >
-            Sign Out
-          </button>
-        ) : (
-          <Link
-            to="/login"
-            className="auth-button"
-            aria-label="Sign in"
-            style={{
-              padding: '8px 16px',
-              marginLeft: '12px',
-              borderRadius: '6px',
-              border: '1px solid var(--accent-color)',
-              backgroundColor: 'var(--accent-color)',
-              color: 'white',
-              cursor: 'pointer',
-              fontSize: '14px',
-              fontWeight: '500',
-              textDecoration: 'none',
-              display: 'inline-block',
-              transition: 'all 0.2s'
-            }}
-          >
-            Sign In
-          </Link>
-        )}
-
         {/* Search panel */}
         {searchOpen && (
           <div className="search-panel" role="search">

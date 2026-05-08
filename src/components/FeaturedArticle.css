@@ -172,14 +172,14 @@
   left: 50%;
   transform: translateX(-50%);
   display: flex;
-  gap: 10px;
+  gap: 6px;
   z-index: 4;
 }
 
 .dot {
   position: relative;
-  width: 10px;
-  height: 10px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.5);
   border: none;
@@ -196,8 +196,8 @@
 
 .dot.active {
   background: var(--pure-white);
-  width: 24px;
-  border-radius: 5px;
+  width: 18px;
+  border-radius: 3px;
 }
 
 .dot-progress {
@@ -276,15 +276,15 @@
 
   .dot-indicators {
     bottom: 12px;
-    gap: 8px;
+    gap: 5px;
   }
 
   .dot {
-    width: 8px;
-    height: 8px;
+    width: 5px;
+    height: 5px;
   }
 
   .dot.active {
-    width: 20px;
+    width: 15px;
   }
 }
