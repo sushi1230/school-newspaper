@@ -73,11 +73,13 @@ class GoogleDocsService {
 
       const docId = doc.documentId
 
-      // 2. Move it into the shared Drive folder
-      await gFetch(
-        `https://www.googleapis.com/drive/v3/files/${docId}?addParents=${DRIVE_FOLDER_ID}&removeParents=root&fields=id,parents`,
-        { method: 'PATCH', body: JSON.stringify({}) }
-      )
+      // 2. Move it into the shared Drive folder (if configured)
+      if (DRIVE_FOLDER_ID) {
+        await gFetch(
+          `https://www.googleapis.com/drive/v3/files/${docId}?addParents=${DRIVE_FOLDER_ID}&removeParents=root&fields=id,parents`,
+          { method: 'PATCH', body: JSON.stringify({}) }
+        )
+      }
 
       return {
         docId,

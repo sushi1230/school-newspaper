@@ -6,7 +6,7 @@
  * work regardless of whether real Firebase credentials are set up.
  */
 
-import { signInWithPopup, signInWithEmailAndPassword as firebaseSignInWithEmailAndPassword, signOut, onAuthStateChanged as firebaseOnAuthStateChanged, GoogleAuthProvider } from 'firebase/auth'
+import { signInWithPopup, signInWithEmailAndPassword as firebaseSignInWithEmailAndPassword, createUserWithEmailAndPassword as firebaseCreateUserWithEmailAndPassword, signOut, onAuthStateChanged as firebaseOnAuthStateChanged, GoogleAuthProvider } from 'firebase/auth'
 import { auth, googleProvider, isConfigured } from './config'
 import * as mockAuth from './mockAuth'
 import { authLogger } from '../../utils/logger'
@@ -57,6 +57,19 @@ export const signInWithEmailAndPassword = (email, password) => {
     return mockAuth.signInWithEmailAndPassword(email, password)
   }
   return firebaseSignInWithEmailAndPassword(auth, email, password)
+}
+
+/**
+ * Create a new user with email and password
+ * @param {string} email
+ * @param {string} password
+ * @returns {Promise<UserCredential>}
+ */
+export const createUserWithEmailAndPassword = (email, password) => {
+  if (useMockAuth) {
+    return mockAuth.createUserWithEmailAndPassword(email, password)
+  }
+  return firebaseCreateUserWithEmailAndPassword(auth, email, password)
 }
 
 /**
