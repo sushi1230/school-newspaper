@@ -8,7 +8,7 @@ import MobileNav from './MobileNav'
 
 function Header() {
   const { settings } = useSettings()
-  const { role } = useAuth()
+  const { role, user, signOut } = useAuth()
   const [q, setQ] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -60,6 +60,7 @@ function Header() {
               <li><Link to="/editor">Editor Dashboard</Link></li>
               <li><Link to="/writer">Writer Dashboard</Link></li>
               <li><Link to="/editor/write">Write</Link></li>
+              <li><Link to="/google-docs">📝 Google Docs</Link></li>
               <li><Link to="/editor/productivity">Productivity</Link></li>
             </>
           )}

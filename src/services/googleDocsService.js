@@ -5,7 +5,7 @@
 import { getGoogleAccessToken } from '../api/firebase/auth'
 import { docsLogger } from '../utils/logger'
 
-const DRIVE_FOLDER_ID = import.meta.env.VITE_GOOGLE_DRIVE_FOLDER_ID || null
+const DRIVE_FOLDER_ID = import.meta.env.VITE_GOOGLE_DRIVE_FOLDER_ID || '1DXSa6NabC3VhQ2lGTKPe7tw-uBp1R5V7'
 
 // ─── Mock helpers ────────────────────────────────────────────────────────────
 

@@ -109,74 +109,166 @@ function About() {
 
         {/* Contact Information */}
         <section>
-          <h2>Contact Information</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 20 }}>
-            <div style={{ 
-              padding: 24, 
-              backgroundColor: 'var(--bg-secondary)', 
-              borderRadius: 8,
-              border: '1px solid var(--border-color)'
-            }}>
-              <h3 style={{ margin: 0, marginBottom: 16 }}>General Inquiries</h3>
-              <div style={{ display: 'grid', gap: 8 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span>📧</span>
-                  <span>editor@theheadlight.edu</span>
+          <h2>Contact Your Editors</h2>
+
+          {/* Leadership */}
+          <div style={{ marginBottom: 32 }}>
+            <h3 style={{ marginBottom: 16, color: 'var(--accent-color)' }}>Leadership</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Lauren - Editor-in-Chief</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:ldevlin4804@student.pps.net" className="secondary">ldevlin4804@student.pps.net</a></div>
+                  <div>📞 (971) 293-7390</div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span>📞</span>
-                  <span>(555) 123-4567</span>
+              </div>
+
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Eloise - Managing Editor</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:eblaine9994@student.pps.net" className="secondary">eblaine9994@student.pps.net</a></div>
+                  <div>📞 (503) 278-2237</div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span>📍</span>
-                  <span>Room 205, Journalism Department</span>
+              </div>
+
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Malia M. - Publishing Editor</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:mmalempati0016@student.pps.net" className="secondary">mmalempati0016@student.pps.net</a></div>
+                  <div>📞 (503) 616-8097</div>
                 </div>
               </div>
             </div>
-            
-            <div style={{ 
-              padding: 24, 
-              backgroundColor: 'var(--bg-secondary)', 
-              borderRadius: 8,
-              border: '1px solid var(--border-color)'
-            }}>
-              <h3 style={{ margin: 0, marginBottom: 16 }}>Social Media</h3>
-              <div style={{ display: 'grid', gap: 8 }}>
-                <a href="https://twitter.com/theheadlight" target="_blank" rel="noopener noreferrer" className="secondary">
-                  🐦 @theheadlight
-                </a>
-                <a href="https://instagram.com/theheadlight" target="_blank" rel="noopener noreferrer" className="secondary">
-                  📸 @theheadlight
-                </a>
-                <a href="https://facebook.com/theheadlight" target="_blank" rel="noopener noreferrer" className="secondary">
-                  📘 The Headlight Newspaper
-                </a>
-                <a href="https://youtube.com/theheadlight" target="_blank" rel="noopener noreferrer" className="secondary">
-                  📺 The Headlight GNN
-                </a>
+          </div>
+
+          {/* Section Editors */}
+          <div style={{ marginBottom: 32 }}>
+            <h3 style={{ marginBottom: 16, color: 'var(--accent-color)' }}>Section Editors</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Maggie</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:mpearson3573@student.pps.net" className="secondary">mpearson3573@student.pps.net</a></div>
+                  <div>📞 (503) 887-3634</div>
+                </div>
+              </div>
+
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Malija S.</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:mstone1989@student.pps.net" className="secondary">mstone1989@student.pps.net</a></div>
+                  <div>📞 (503) 957-5459</div>
+                </div>
+              </div>
+
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Naima</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:njaitla8485@student.pps.net" className="secondary">njaitla8485@student.pps.net</a></div>
+                </div>
+              </div>
+
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Neea</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:nmende3005@student.pps.net" className="secondary">nmende3005@student.pps.net</a></div>
+                </div>
+              </div>
+
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Shara</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:scoltoff0813@student.pps.net" className="secondary">scoltoff0813@student.pps.net</a></div>
+                  <div>📞 (503) 801-0600</div>
+                </div>
+              </div>
+
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Tobias</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:tginsberg5881@student.pps.net" className="secondary">tginsberg5881@student.pps.net</a></div>
+                  <div>📞 (971) 389-9087</div>
+                </div>
               </div>
             </div>
-            
-            <div style={{ 
-              padding: 24, 
-              backgroundColor: 'var(--bg-secondary)', 
-              borderRadius: 8,
-              border: '1px solid var(--border-color)'
-            }}>
-              <h3 style={{ margin: 0, marginBottom: 16 }}>Submit Content</h3>
-              <div style={{ display: 'grid', gap: 8 }}>
-                <a href="mailto:submissions@theheadlight.edu" className="secondary">
-                  📝 Article Submissions
-                </a>
-                <a href="mailto:photos@theheadlight.edu" className="secondary">
-                  📷 Photo Submissions
-                </a>
-                <a href="mailto:letters@theheadlight.edu" className="secondary">
-                  💬 Letters to the Editor
-                </a>
-                <a href="mailto:news@theheadlight.edu" className="secondary">
-                  📰 News Tips
-                </a>
+          </div>
+
+          {/* Copy Editors */}
+          <div style={{ marginBottom: 32 }}>
+            <h3 style={{ marginBottom: 16, color: 'var(--accent-color)' }}>Copy Editors</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Jonas</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:jolson7724@student.pps.net" className="secondary">jolson7724@student.pps.net</a></div>
+                </div>
+              </div>
+
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Josephine</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:jvaron0301@student.pps.net" className="secondary">jvaron0301@student.pps.net</a></div>
+                </div>
+              </div>
+
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Vince</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:vpascual1013@student.pps.net" className="secondary">vpascual1013@student.pps.net</a></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Marketing & Promotion */}
+          <div style={{ marginBottom: 32 }}>
+            <h3 style={{ marginBottom: 16, color: 'var(--accent-color)' }}>Marketing & Social Media</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Shayla - Marketing Officer</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:sreuther3302@student.pps.net" className="secondary">sreuther3302@student.pps.net</a></div>
+                </div>
+              </div>
+
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Taylor - Marketing Officer</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:thoward3569@student.pps.net" className="secondary">thoward3569@student.pps.net</a></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Multimedia & Design */}
+          <div style={{ marginBottom: 32 }}>
+            <h3 style={{ marginBottom: 16, color: 'var(--accent-color)' }}>Multimedia & Design</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>JJ - Multimedia Editor</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:preynolds1856@student.pps.net" className="secondary">preynolds1856@student.pps.net</a></div>
+                </div>
+              </div>
+
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Ava - Head of Design</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:athompson9908@student.pps.net" className="secondary">athompson9908@student.pps.net</a></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Outreach */}
+          <div>
+            <h3 style={{ marginBottom: 16, color: 'var(--accent-color)' }}>Outreach</h3>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+              <div style={{ padding: 20, backgroundColor: 'var(--bg-secondary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+                <div style={{ fontWeight: 'bold', marginBottom: 8 }}>Witnee - Liaison</div>
+                <div style={{ fontSize: 14, color: 'var(--text-secondary)' }}>
+                  <div>📧 <a href="mailto:wfagan5911@student.pps.net" className="secondary">wfagan5911@student.pps.net</a></div>
+                </div>
               </div>
             </div>
           </div>

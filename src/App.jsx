@@ -39,6 +39,8 @@ const AdminPanel = lazy(() => import('./pages/AdminPanel'))
 const MediaManager = lazy(() => import('./pages/MediaManager'))
 const StaticPage = lazy(() => import('./pages/StaticPage'))
 const StudentArt = lazy(() => import('./pages/StudentArt'))
+const GoogleDriveIntegration = lazy(() => import('./components/GoogleDriveIntegration'))
+const GoogleDocsPage = lazy(() => import('./pages/GoogleDocsPage'))
 
 function HomePage({ featuredArticle: initialFeaturedArticle, articles }) {
   const { settings } = useSettings()
@@ -64,49 +66,52 @@ function HomePage({ featuredArticle: initialFeaturedArticle, articles }) {
         <FeaturedArticle articles={featuredArticles} />
       </div>
 
-      {/* Magazine-Style Content Flow */}
-      <div className="content-wrapper">
-        {/* Top Stories Grid */}
-        {topStories.length > 0 && (
-          <section className="top-stories-section">
-            <h2 className="section-header">Top Stories</h2>
-            <div className="top-stories-grid">
-              {topStories.map((article) => (
-                <ArticleCard key={article.id} article={article} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* Latest News */}
-        {latestNews.length > 0 && (
-          <section className="latest-news-section">
-            <h2 className="section-header">Latest News</h2>
-            <ArticleGrid articles={latestNews} columns={3} />
-          </section>
-        )}
-
-        {/* More Stories */}
-        {moreStories.length > 0 && (
-          <section className="more-stories-section">
-            <ArticleGrid articles={moreStories} columns={3} />
-          </section>
-        )}
-
-        {/* Integrated Sidebar Content */}
-        <div className="integrated-content">
-          {settings.modules.showPopular && (
-            <section className="popular-section">
-              <PopularStories />
+      {/* Main Layout with Sidebar */}
+      <div className="layout-container">
+        {/* Main Content Area */}
+        <div className="content-wrapper">
+          {/* Top Stories Grid */}
+          {topStories.length > 0 && (
+            <section className="top-stories-section">
+              <h2 className="section-header">Top Stories</h2>
+              <div className="top-stories-grid">
+                {topStories.map((article) => (
+                  <ArticleCard key={article.id} article={article} />
+                ))}
+              </div>
             </section>
           )}
 
-          {settings.modules.showPolls && (
-            <section className="poll-section">
-              <Poll />
+          {/* Latest News */}
+          {latestNews.length > 0 && (
+            <section className="latest-news-section">
+              <h2 className="section-header">Latest News</h2>
+              <ArticleGrid articles={latestNews} columns={3} />
+            </section>
+          )}
+
+          {/* More Stories */}
+          {moreStories.length > 0 && (
+            <section className="more-stories-section">
+              <ArticleGrid articles={moreStories} columns={3} />
             </section>
           )}
         </div>
+
+        {/* Sidebar */}
+        <aside className="sidebar">
+          {settings.modules.showPolls && (
+            <section className="sidebar-section poll-section">
+              <Poll />
+            </section>
+          )}
+
+          {settings.modules.showPopular && (
+            <section className="sidebar-section popular-section">
+              <PopularStories />
+            </section>
+          )}
+        </aside>
       </div>
     </main>
   )
@@ -138,6 +143,7 @@ function App() {
               <Route path="/arts-entertainment" element={<ArtsEntertainment />} />
               <Route path="/podcast" element={<Podcast />} />
               <Route path="/student-art" element={<StudentArt />} />
+              <Route path="/google-docs" element={<GoogleDocsPage />} />
               <Route path="/about" element={<About />} />
               <Route path="/staff" element={<Staff />} />
               <Route path="/category/:slug" element={<Category />} />
@@ -146,9 +152,12 @@ function App() {
               <Route path="/editor" element={<EditorialDashboard />} />
               <Route path="/editor/write" element={<EditorWrite />} />
               <Route path="/editor/productivity" element={<EditorProductivity />} />
+              <Route path="/editor/google-docs" element={<GoogleDriveIntegration />} />
               <Route path="/writer" element={<WritersDashboard />} />
+              <Route path="/writer/google-docs" element={<GoogleDriveIntegration />} />
               <Route path="/admin" element={<AdminPanel />} />
               <Route path="/admin/media" element={<MediaManager />} />
+              <Route path="/admin/google-docs" element={<GoogleDriveIntegration />} />
               <Route path="/privacy" element={<StaticPage />} />
               <Route path="/terms" element={<StaticPage />} />
               <Route path="/accessibility" element={<StaticPage />} />

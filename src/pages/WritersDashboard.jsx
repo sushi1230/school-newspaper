@@ -4,6 +4,7 @@ import WriterTools from '../components/WriterTools'
 import SubmitContent from '../components/SubmitContent'
 import GoogleDriveIntegration from '../components/GoogleDriveIntegration'
 import googleDocsService from '../services/googleDocsService'
+import { getGoogleAccessToken, signInWithGoogle } from '../api/firebase/auth'
 import { mockAssignments } from '../mocks'
 import { useArticles } from '../hooks/useArticles'
 
@@ -11,6 +12,20 @@ function WritersDashboard() {
   const { user } = useAuth()
   const { articles, submitArticle } = useArticles()
   const [activeTab, setActiveTab] = useState('assignments')
+  const [googleConnected, setGoogleConnected] = useState(!!getGoogleAccessToken())
+  const [connectingGoogle, setConnectingGoogle] = useState(false)
+
+  const handleConnectGoogle = async () => {
+    setConnectingGoogle(true)
+    try {
+      await signInWithGoogle()
+      setGoogleConnected(!!getGoogleAccessToken())
+    } catch (err) {
+      console.error('Google connect failed:', err)
+    } finally {
+      setConnectingGoogle(false)
+    }
+  }
 
   // ── Shared writing doc ──────────────────────────────────────────────────────
   // To set this up:
@@ -97,6 +112,46 @@ function WritersDashboard() {
   return (
     <RequireRole minRole="writer">
       <main className="main-content">
+        {/* Google connection banner */}
+        {!googleConnected && (
+          <div style={{
+            marginBottom: 16,
+            padding: '12px 16px',
+            backgroundColor: '#fef3c7',
+            border: '1px solid #f59e0b',
+            borderRadius: 8,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            flexWrap: 'wrap'
+          }}>
+            <div style={{ fontSize: 14, color: '#92400e' }}>
+              <strong>Google not connected.</strong> Sign in with Google to create real Google Docs. Without it, "Create Doc" generates placeholder links that don't work.
+            </div>
+            <button
+              className="primary"
+              style={{ fontSize: 13, padding: '6px 14px', whiteSpace: 'nowrap', backgroundColor: '#f59e0b', borderColor: '#f59e0b' }}
+              disabled={connectingGoogle}
+              onClick={handleConnectGoogle}
+            >
+              {connectingGoogle ? 'Connecting…' : 'Connect Google Account'}
+            </button>
+          </div>
+        )}
+        {googleConnected && (
+          <div style={{
+            marginBottom: 16,
+            padding: '10px 16px',
+            backgroundColor: '#d1fae5',
+            border: '1px solid #10b981',
+            borderRadius: 8,
+            fontSize: 13,
+            color: '#065f46'
+          }}>
+            ✓ Google connected — creating real Google Docs in your Drive folder.
+          </div>
+        )}
         <div style={{ marginBottom: 24 }}>
           <h1 style={{ marginBottom: 16 }}>Writer Dashboard</h1>
           <div style={{

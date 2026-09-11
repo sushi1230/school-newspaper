@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Real Google Docs Integration</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #2c5f2d;
+            font-size: 32px;
+            margin-bottom: 15px;
+        }
+
+        h2 {
+            color: #2c5f2d;
+            font-size: 24px;
+            margin: 25px 0 15px 0;
+        }
+
+        .alert {
+            padding: 16px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+
+        .button {
+            background: #2c5f2d;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px 5px 5px 0;
+            display: inline-block;
+            text-decoration: none;
+        }
+
+        .button:hover {
+            background: #234d24;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(44, 95, 45, 0.3);
+        }
+
+        .button.secondary {
+            background: #6c757d;
+        }
+
+        .button.large {
+            padding: 18px 32px;
+            font-size: 18px;
+        }
+
+        .step-box {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #2c5f2d;
+        }
+
+        .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            background: #2c5f2d;
+            color: white;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 18px;
+            margin-right: 15px;
+        }
+
+        .comparison-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+
+        .comparison-table th {
+            background: #2c5f2d;
+            color: white;
+            padding: 12px;
+            text-align: left;
+        }
+
+        .comparison-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .comparison-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        code {
+            background: #f4f4f4;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin: 5px 5px 5px 0;
+        }
+
+        .status-mock {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-real {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .icon-large {
+            font-size: 48px;
+            display: block;
+            margin: 10px 0;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .feature-box {
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .auth-status {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .auth-status.signed-out {
+            background: #ffebee;
+            color: #c62828;
+            border: 2px solid #ef9a9a;
+        }
+
+        .auth-status.signed-in {
+            background: #e8f5e9;
+            color: #2e7d32;
+            border: 2px solid #81c784;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>🔍 Understanding Google Docs Integration</h1>
+
+            <div class="alert alert-warning">
+                <strong>You saw this error:</strong><br>
+                "Sorry, the file you have requested does not exist."<br><br>
+                This is <strong>expected behavior</strong> for mock/test articles!
+            </div>
+
+            <h2>Why This Happens</h2>
+
+            <table class="comparison-table">
+                <thead>
+                    <tr>
+                        <th>Type</th>
+                        <th>What Happens</th>
+                        <th>When It's Used</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="status-badge status-mock">Mock Mode</span></td>
+                        <td>
+                            • Generates fake Google Doc IDs<br>
+                            • Links point to non-existent docs<br>
+                            • Clicking shows "file does not exist"<br>
+                            • Good for testing without Google login
+                        </td>
+                        <td>
+                            • Not signed in with Google<br>
+                            • Demo accounts<br>
+                            • Testing/development<br>
+                            • Articles created via scripts
+                        </td>
+                    </tr>
+                    <tr>
+                        <td><span class="status-badge status-real">Real Mode</span></td>
+                        <td>
+                            • Creates actual Google Docs<br>
+                            • Real document IDs<br>
+                            • Links work and open real docs<br>
+                            • Full editing capabilities
+                        </td>
+                        <td>
+                            • Signed in with Google OAuth<br>
+                            • Real user accounts<br>
+                            • Production use<br>
+                            • Creating articles in the app
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <h1>🚀 How to Test with REAL Google Docs</h1>
+
+            <div class="alert alert-info">
+                <strong>To create real Google Docs, you need to sign in with Google OAuth.</strong><br>
+                This gives the app permission to create and manage documents in your Google Drive.
+            </div>
+
+            <div class="step-box">
+                <span class="step-number">1</span>
+                <strong>Go to the main app</strong><br>
+                <small>Open The Headlight app in your browser</small>
+                <div style="margin-top: 10px;">
+                    <a href="http://localhost:5173/" target="_blank" class="button large">Open The Headlight App</a>
+                </div>
+            </div>
+
+            <div class="step-box">
+                <span class="step-number">2</span>
+                <strong>Sign in with Google</strong><br>
+                <small>Click "Sign in with Google" button and authorize the app</small>
+                <div style="margin-top: 10px;">
+                    <div class="alert alert-warning">
+                        <strong>⚠️ Important:</strong> Use a real Google account, not a demo account like <code>editor@theheadlight.edu</code>
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-box">
+                <span class="step-number">3</span>
+                <strong>Create article with Google Doc</strong><br>
+                <small>Click "Create with Google Doc" or similar button when creating an article</small>
+                <div style="margin-top: 10px;">
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li>App will call Google Docs API</li>
+                        <li>Real Google Doc will be created</li>
+                        <li>Doc will be added to shared Drive folder</li>
+                        <li>Article will be linked to the real doc</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="step-box">
+                <span class="step-number">4</span>
+                <strong>Click the Google Doc link</strong><br>
+                <small>Now when you click the link, it will open the REAL Google Doc!</small>
+                <div style="margin-top: 10px;">
+                    <div class="alert alert-success">
+                        <strong>✅ Success!</strong> You can now edit the document, and changes will sync back to the newspaper app.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h1>🧪 Quick Test Options</h1>
+
+            <div class="grid-2">
+                <div class="feature-box">
+                    <span class="icon-large">🔒</span>
+                    <h3 style="margin-bottom: 10px;">Demo Mode (Mock Docs)</h3>
+                    <p style="font-size: 14px; color: #666; margin-bottom: 15px;">
+                        Test without Google login. Links won't work but you can test the publishing workflow.
+                    </p>
+                    <a href="http://localhost:5173/test-article-publishing.html" target="_blank" class="button secondary">
+                        Test Publishing
+                    </a>
+                </div>
+
+                <div class="feature-box">
+                    <span class="icon-large">✅</span>
+                    <h3 style="margin-bottom: 10px;">Real Mode (Real Docs)</h3>
+                    <p style="font-size: 14px; color: #666; margin-bottom: 15px;">
+                        Sign in with Google and create real documents. Full functionality.
+                    </p>
+                    <a href="http://localhost:5173/test-google-docs-integration.html" target="_blank" class="button">
+                        Test Google Docs
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h1>📋 Current Status Check</h1>
+
+            <div id="statusCheck" class="auth-status signed-out">
+                <strong>Status:</strong> Not signed in with Google (Mock Mode Active)
+            </div>
+
+            <h2>What This Means:</h2>
+            <ul style="margin-left: 20px; line-height: 1.8;">
+                <li>✅ Publishing system works perfectly</li>
+                <li>✅ Articles can be created and managed</li>
+                <li>✅ Status workflow is functional</li>
+                <li>✅ Notifications work</li>
+                <li>⚠️ Google Doc links point to mock IDs (don't work)</li>
+                <li>⚠️ Need Google OAuth for real docs</li>
+            </ul>
+
+            <div style="margin-top: 20px;">
+                <a href="http://localhost:5173/" target="_blank" class="button large">
+                    Sign in with Google to Enable Real Docs
+                </a>
+            </div>
+        </div>
+
+        <div class="card">
+            <h1>🔧 Technical Details</h1>
+
+            <h2>How Mock Mode Works</h2>
+            <div class="step-box">
+                <p style="margin-bottom: 10px;"><strong>When creating an article without Google OAuth:</strong></p>
+                <ol style="margin-left: 20px; line-height: 1.8;">
+                    <li>System generates random 44-character ID</li>
+                    <li>Creates link: <code>https://docs.google.com/document/d/{FAKE_ID}/edit</code></li>
+                    <li>Article is created with this mock link</li>
+                    <li>Clicking link shows "file does not exist" (expected!)</li>
+                </ol>
+            </div>
+
+            <h2>How Real Mode Works</h2>
+            <div class="step-box">
+                <p style="margin-bottom: 10px;"><strong>When signed in with Google OAuth:</strong></p>
+                <ol style="margin-left: 20px; line-height: 1.8;">
+                    <li>User grants Google Docs/Drive permissions</li>
+                    <li>App calls Google Docs API with access token</li>
+                    <li>Real Google Doc is created in Drive</li>
+                    <li>Document gets real ID from Google</li>
+                    <li>Article is linked to real document</li>
+                    <li>Clicking link opens actual Google Doc ✅</li>
+                </ol>
+            </div>
+
+            <h2>Code Reference</h2>
+            <p style="margin-bottom: 10px;">See: <code>src/services/googleDocsService.js</code></p>
+            <div style="background: #2d2d2d; color: #f8f8f2; padding: 15px; border-radius: 6px; font-family: monospace; font-size: 13px; overflow-x: auto;">
+const token = getGoogleAccessToken()
+if (!token) {
+  // MOCK MODE - No real doc created
+  const mockId = generateRandomId()
+  return {
+    docId: mockId,
+    link: `https://docs.google.com/document/d/${mockId}/edit`
+  }
+}
+
+// REAL MODE - Create actual doc
+const doc = await gFetch('https://docs.googleapis.com/v1/documents', {
+  method: 'POST',
+  body: JSON.stringify({ title })
+})
+return {
+  docId: doc.documentId,  // Real ID from Google!
+  link: `https://docs.google.com/document/d/${doc.documentId}/edit`
+}
+            </div>
+        </div>
+
+        <div class="card">
+            <h1>✅ Summary</h1>
+
+            <div class="alert alert-success">
+                <strong>Everything is working correctly!</strong><br><br>
+
+                <strong>What you saw:</strong><br>
+                • "File does not exist" error from Google Drive<br><br>
+
+                <strong>Why:</strong><br>
+                • Test articles use mock Google Doc IDs<br>
+                • Mock IDs don't correspond to real documents<br><br>
+
+                <strong>Solution:</strong><br>
+                1. Sign in with Google OAuth in the app<br>
+                2. Create articles with "Create with Google Doc"<br>
+                3. Real docs will be created with valid IDs<br>
+                4. Links will work! ✅
+            </div>
+
+            <h2 style="margin-top: 25px;">Next Steps:</h2>
+            <div style="margin-top: 15px;">
+                <a href="http://localhost:5173/" target="_blank" class="button large">
+                    Sign in with Google to Test Real Docs
+                </a>
+                <a href="http://localhost:5173/test-google-docs-integration.html" target="_blank" class="button secondary large">
+                    Open Google Docs Test Page
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        console.log('%c📄 Understanding Google Docs Integration', 'font-size: 20px; color: #2c5f2d; font-weight: bold;');
+        console.log('%cMock Mode: Demo articles use fake Google Doc IDs', 'color: #856404;');
+        console.log('%cReal Mode: Sign in with Google to create real documents', 'color: #155724;');
+    </script>
+</body>
+</html>

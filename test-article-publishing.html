@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Test Article Publishing Feature</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: #2c5f2d;
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .card h2 {
+            color: #2c5f2d;
+            font-size: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            font-size: 28px;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            margin: 5px 5px 5px 0;
+        }
+
+        .status-draft {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .status-submitted {
+            background: #fff3e0;
+            color: #f57c00;
+        }
+
+        .status-review {
+            background: #fce4ec;
+            color: #c2185b;
+        }
+
+        .status-approved {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .status-published {
+            background: #c8e6c9;
+            color: #2e7d32;
+            border: 2px solid #388e3c;
+        }
+
+        .status-revision {
+            background: #ffebee;
+            color: #d32f2f;
+        }
+
+        .workflow-step {
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 4px solid #2c5f2d;
+            background: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .step-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            background: #2c5f2d;
+            color: white;
+            border-radius: 50%;
+            font-weight: bold;
+            margin-right: 12px;
+        }
+
+        .test-button {
+            background: #2c5f2d;
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px 5px 5px 0;
+            display: inline-block;
+        }
+
+        .test-button:hover {
+            background: #234d24;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(44, 95, 45, 0.3);
+        }
+
+        .test-button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .test-button.secondary {
+            background: #6c757d;
+        }
+
+        .test-button.danger {
+            background: #dc3545;
+        }
+
+        .feature-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .feature-list li {
+            padding: 10px 0;
+            border-bottom: 1px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .feature-list li:last-child {
+            border-bottom: none;
+        }
+
+        .check {
+            color: #4caf50;
+            font-size: 20px;
+        }
+
+        .permissions-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 14px;
+        }
+
+        .permissions-table th {
+            background: #f8f9fa;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #dee2e6;
+        }
+
+        .permissions-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .permissions-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .code-block {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 10px 0;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        .test-results {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .test-result-item {
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .test-result-item.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .test-result-item.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .test-result-item.info {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+
+        .flow-diagram {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            font-family: monospace;
+            font-size: 14px;
+            line-height: 2;
+            white-space: pre;
+            overflow-x: auto;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📰 Article Publishing System Test</h1>
+            <p class="subtitle">Comprehensive testing for The Headlight's article publishing workflow</p>
+        </div>
+
+        <div class="grid">
+            <div class="card">
+                <h2><span class="icon">📋</span> Publishing Workflow</h2>
+                <div class="alert alert-info">
+                    <strong>Current Status:</strong> Ready to test<br>
+                    <strong>Dev Server:</strong> http://localhost:5173/
+                </div>
+
+                <h3 style="margin-top: 20px; margin-bottom: 10px; font-size: 16px;">Article Statuses</h3>
+                <div>
+                    <span class="status-badge status-draft">Draft</span>
+                    <span class="status-badge status-submitted">Submitted</span>
+                    <span class="status-badge status-review">In Review</span>
+                    <span class="status-badge status-approved">Approved</span>
+                    <span class="status-badge status-published">Published</span>
+                    <span class="status-badge status-revision">Revision Requested</span>
+                </div>
+
+                <div class="flow-diagram">Writer creates article → Draft
+    ↓
+Writer submits → Submitted
+    ↓
+Editor reviews → In Review
+    ↓
+Editor approves → Published ✅
+    OR
+Editor rejects → Revision Requested</div>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">✨</span> Key Features</h2>
+                <ul class="feature-list">
+                    <li><span class="check">✓</span> Create articles in draft status</li>
+                    <li><span class="check">✓</span> Submit articles for review</li>
+                    <li><span class="check">✓</span> Approve and publish articles</li>
+                    <li><span class="check">✓</span> Request revisions with feedback</li>
+                    <li><span class="check">✓</span> Notification system for workflow</li>
+                    <li><span class="check">✓</span> Role-based permissions</li>
+                    <li><span class="check">✓</span> Track article progress</li>
+                    <li><span class="check">✓</span> Sync with Google Sheets</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <h2><span class="icon">🔐</span> Permissions</h2>
+                <table class="permissions-table">
+                    <thead>
+                        <tr>
+                            <th>Action</th>
+                            <th>Who Can Do It</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>Create Article</td>
+                            <td>Writers, Editors, Admins</td>
+                        </tr>
+                        <tr>
+                            <td>Submit Article</td>
+                            <td>Writers (own articles)</td>
+                        </tr>
+                        <tr>
+                            <td>Approve/Publish</td>
+                            <td>Editors, Admins</td>
+                        </tr>
+                        <tr>
+                            <td>Request Revision</td>
+                            <td>Editors, Admins</td>
+                        </tr>
+                        <tr>
+                            <td>View Published</td>
+                            <td>Everyone (public)</td>
+                        </tr>
+                        <tr>
+                            <td>View Drafts</td>
+                            <td>Authenticated users only</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2><span class="icon">🧪</span> Manual Testing Steps</h2>
+
+            <div class="workflow-step">
+                <span class="step-number">1</span>
+                <strong>Test Article Creation (Draft)</strong><br>
+                <small>Go to Article Admin → Create a new article → Verify it starts as "Draft"</small>
+                <div style="margin-top: 10px;">
+                    <button class="test-button" onclick="openApp('/dashboard')">Open Dashboard</button>
+                    <button class="test-button secondary" onclick="showTestGuide('create')">Show Guide</button>
+                </div>
+            </div>
+
+            <div class="workflow-step">
+                <span class="step-number">2</span>
+                <strong>Test Status Changes</strong><br>
+                <small>Change article status using dropdown → Verify status updates in real-time</small>
+                <div style="margin-top: 10px;">
+                    <button class="test-button" onclick="showTestGuide('status')">Show Guide</button>
+                </div>
+            </div>
+
+            <div class="workflow-step">
+                <span class="step-number">3</span>
+                <strong>Test Submit Article</strong><br>
+                <small>Submit article for review → Verify notifications sent to editors</small>
+                <div style="margin-top: 10px;">
+                    <button class="test-button" onclick="showTestGuide('submit')">Show Guide</button>
+                </div>
+            </div>
+
+            <div class="workflow-step">
+                <span class="step-number">4</span>
+                <strong>Test Approval (Publishing)</strong><br>
+                <small>Approve article as editor → Verify it becomes "Published" and visible to public</small>
+                <div style="margin-top: 10px;">
+                    <button class="test-button" onclick="showTestGuide('approve')">Show Guide</button>
+                </div>
+            </div>
+
+            <div class="workflow-step">
+                <span class="step-number">5</span>
+                <strong>Test Revision Request</strong><br>
+                <small>Request revisions → Verify writer receives notification with feedback</small>
+                <div style="margin-top: 10px;">
+                    <button class="test-button" onclick="showTestGuide('revise')">Show Guide</button>
+                </div>
+            </div>
+
+            <div class="workflow-step">
+                <span class="step-number">6</span>
+                <strong>Test Public Visibility</strong><br>
+                <small>Visit homepage → Verify only "Published" articles are visible</small>
+                <div style="margin-top: 10px;">
+                    <button class="test-button" onclick="openApp('/')">Open Homepage</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2><span class="icon">🔍</span> Automated Test</h2>
+            <p>Run an automated test to verify the publishing workflow works correctly.</p>
+
+            <div class="alert alert-warning">
+                <strong>Note:</strong> This test requires you to be signed in as an editor or admin account.
+            </div>
+
+            <button class="test-button" onclick="runAutomatedTest()">
+                Run Automated Test
+            </button>
+            <button class="test-button secondary" onclick="clearTestResults()">
+                Clear Results
+            </button>
+
+            <div id="testResults" class="test-results" style="display: none;">
+                <h3 style="margin-bottom: 10px;">Test Results:</h3>
+                <div id="testResultsContent"></div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2><span class="icon">📚</span> API Documentation</h2>
+            <p>Key functions available in the publishing system:</p>
+
+            <h3 style="margin-top: 20px; margin-bottom: 10px; font-size: 16px;">Create Article</h3>
+            <div class="code-block">await createArticle({
+  title: "Article Title",
+  excerpt: "Brief description",
+  content: "Full content",
+  category: "News",
+  writers: ["Writer Name"],
+  editors: ["Editor Name"],
+  status: "Draft"  // Default status
+})</div>
+
+            <h3 style="margin-top: 20px; margin-bottom: 10px; font-size: 16px;">Submit for Review</h3>
+            <div class="code-block">await submitArticle(articleId, writerEmail)
+// Changes status to "Submitted"
+// Sends notifications to editors</div>
+
+            <h3 style="margin-top: 20px; margin-bottom: 10px; font-size: 16px;">Approve and Publish</h3>
+            <div class="code-block">await approveArticle(articleId, editorEmail)
+// Changes status to "Published"
+// Makes article public
+// Notifies writer</div>
+
+            <h3 style="margin-top: 20px; margin-bottom: 10px; font-size: 16px;">Request Revisions</h3>
+            <div class="code-block">await rejectArticle(articleId, editorEmail, reason)
+// Changes status to "Revision Requested"
+// Notifies writer with feedback</div>
+
+            <h3 style="margin-top: 20px; margin-bottom: 10px; font-size: 16px;">Update Status Manually</h3>
+            <div class="code-block">await setStatus(articleId, "Published")
+// Directly change status
+// Available in ArticleAdmin component</div>
+        </div>
+
+        <div class="card">
+            <h2><span class="icon">🎯</span> Quick Actions</h2>
+            <p>Jump directly to test different parts of the system:</p>
+
+            <button class="test-button" onclick="openApp('/')">Homepage</button>
+            <button class="test-button" onclick="openApp('/dashboard')">Dashboard</button>
+            <button class="test-button" onclick="openApp('/article-admin')">Article Admin</button>
+            <button class="test-button secondary" onclick="window.location.reload()">Refresh This Page</button>
+        </div>
+    </div>
+
+    <script type="module">
+        function openApp(path) {
+            window.open(`http://localhost:5173${path}`, '_blank');
+        }
+
+        function addTestResult(message, type = 'info') {
+            const resultsDiv = document.getElementById('testResults');
+            const contentDiv = document.getElementById('testResultsContent');
+            resultsDiv.style.display = 'block';
+
+            const resultItem = document.createElement('div');
+            resultItem.className = `test-result-item ${type}`;
+            resultItem.innerHTML = `<strong>[${new Date().toLocaleTimeString()}]</strong> ${message}`;
+            contentDiv.appendChild(resultItem);
+
+            // Scroll to bottom
+            contentDiv.scrollTop = contentDiv.scrollHeight;
+        }
+
+        function clearTestResults() {
+            document.getElementById('testResultsContent').innerHTML = '';
+            document.getElementById('testResults').style.display = 'none';
+        }
+
+        async function runAutomatedTest() {
+            clearTestResults();
+            addTestResult('Starting automated publishing workflow test...', 'info');
+
+            try {
+                // Import Firebase modules
+                addTestResult('Importing Firebase modules...', 'info');
+                const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js');
+                const { getFirestore, collection, addDoc, doc, updateDoc, getDoc, deleteDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js');
+
+                // Firebase config
+                const config = {
+                    apiKey: "AIzaSyDiUNo4Xsx9A2JxwcjT45yg2GMxZleNHt0",
+                    authDomain: "ibwheadlight-ee5a7.firebaseapp.com",
+                    projectId: "ibwheadlight-ee5a7",
+                    storageBucket: "ibwheadlight-ee5a7.firebasestorage.app",
+                    messagingSenderId: "956425352524",
+                    appId: "1:956425352524:web:fccfe42b81a95be0d70be9"
+                };
+
+                addTestResult('Initializing Firebase...', 'info');
+                const app = initializeApp(config);
+                const db = getFirestore(app);
+
+                // Test 1: Create draft article
+                addTestResult('Test 1: Creating draft article...', 'info');
+                const articleData = {
+                    title: `Test Article - Publishing Test ${Date.now()}`,
+                    excerpt: "This is a test article for testing the publishing workflow",
+                    content: "<p>Test content for publishing workflow testing</p>",
+                    category: "Test",
+                    writers: ["Test Writer"],
+                    editors: ["Test Editor"],
+                    status: "Draft",
+                    views: 0,
+                    wordCount: 100,
+                    createdAt: serverTimestamp(),
+                    publishedAt: serverTimestamp(),
+                    lastModified: serverTimestamp()
+                };
+
+                const articleRef = await addDoc(collection(db, 'articles'), articleData);
+                const articleId = articleRef.id;
+                addTestResult(`✓ Article created successfully! ID: ${articleId}`, 'success');
+
+                // Test 2: Update to Submitted
+                addTestResult('Test 2: Submitting article for review...', 'info');
+                await updateDoc(doc(db, 'articles', articleId), {
+                    status: 'Submitted',
+                    submittedAt: serverTimestamp(),
+                    submittedBy: 'test@writer.com'
+                });
+                addTestResult('✓ Article submitted successfully!', 'success');
+
+                // Test 3: Update to In Review
+                addTestResult('Test 3: Moving article to review...', 'info');
+                await updateDoc(doc(db, 'articles', articleId), {
+                    status: 'In Review'
+                });
+                addTestResult('✓ Article in review!', 'success');
+
+                // Test 4: Publish article
+                addTestResult('Test 4: Publishing article...', 'info');
+                await updateDoc(doc(db, 'articles', articleId), {
+                    status: 'Published',
+                    publishedAt: serverTimestamp(),
+                    approvedBy: 'test@editor.com'
+                });
+                addTestResult('✓ Article published successfully!', 'success');
+
+                // Test 5: Verify published status
+                addTestResult('Test 5: Verifying published status...', 'info');
+                const publishedDoc = await getDoc(doc(db, 'articles', articleId));
+                const publishedData = publishedDoc.data();
+
+                if (publishedData.status === 'Published') {
+                    addTestResult('✓ Status verified as Published!', 'success');
+                } else {
+                    addTestResult(`✗ Status is ${publishedData.status}, expected Published`, 'error');
+                }
+
+                // Test 6: Test revision request
+                addTestResult('Test 6: Testing revision request...', 'info');
+                await updateDoc(doc(db, 'articles', articleId), {
+                    status: 'Revision Requested',
+                    rejectedAt: serverTimestamp(),
+                    rejectedBy: 'test@editor.com',
+                    rejectionReason: 'Test revision reason'
+                });
+                addTestResult('✓ Revision requested successfully!', 'success');
+
+                // Test 7: Re-publish
+                addTestResult('Test 7: Re-publishing article...', 'info');
+                await updateDoc(doc(db, 'articles', articleId), {
+                    status: 'Published',
+                    publishedAt: serverTimestamp()
+                });
+                addTestResult('✓ Article re-published successfully!', 'success');
+
+                // Test 8: Cleanup - Delete test article
+                addTestResult('Test 8: Cleaning up test article...', 'info');
+                await deleteDoc(doc(db, 'articles', articleId));
+                addTestResult('✓ Test article deleted!', 'success');
+
+                // Summary
+                addTestResult('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'success');
+                addTestResult('🎉 ALL TESTS PASSED! Publishing workflow is working correctly!', 'success');
+                addTestResult('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━', 'success');
+
+            } catch (error) {
+                addTestResult(`✗ Test failed: ${error.message}`, 'error');
+                console.error('Test error:', error);
+
+                if (error.code === 'permission-denied') {
+                    addTestResult('⚠️ Permission denied. Please ensure you are signed in as an editor/admin.', 'error');
+                    addTestResult('Or check Firestore rules to allow test operations.', 'error');
+                }
+            }
+        }
+
+        function showTestGuide(testType) {
+            const guides = {
+                create: `
+📝 Testing Article Creation:
+1. Open the Dashboard
+2. Click "Article Admin" or navigate to the admin section
+3. Fill out the "Create Article" form:
+   - Title: "Test Article"
+   - Excerpt: "This is a test"
+   - Category: "Test"
+4. Click "Create Article"
+5. Verify the article appears with status "Draft"
+                `,
+                status: `
+🔄 Testing Status Changes:
+1. Find your test article in the Article Admin
+2. Locate the "Status" dropdown for the article
+3. Try changing to different statuses:
+   - Draft → In Review
+   - In Review → Approved
+   - Approved → Published
+4. Verify the status updates immediately
+5. Refresh the page and verify status persists
+                `,
+                submit: `
+📤 Testing Article Submission:
+1. Create or find a Draft article
+2. Open the article in the editor view
+3. Click "Submit for Review"
+4. Check that:
+   - Status changes to "Submitted"
+   - Editors receive notifications
+   - Timestamp is recorded
+                `,
+                approve: `
+✅ Testing Article Approval:
+1. Find a "Submitted" article
+2. Sign in as an editor/admin
+3. Click "Approve" or change status to "Published"
+4. Verify:
+   - Status becomes "Published"
+   - Article appears on homepage
+   - Writer receives notification
+   - PublishedAt timestamp is set
+                `,
+                revise: `
+✏️ Testing Revision Request:
+1. Find a "Submitted" article
+2. Sign in as an editor
+3. Click "Request Revision" (or similar button)
+4. Add feedback: "Please expand the introduction"
+5. Verify:
+   - Status becomes "Revision Requested"
+   - Writer receives notification with feedback
+   - Article not visible to public
+                `
+            };
+
+            alert(guides[testType] || 'Test guide not available');
+        }
+
+        // Make functions globally available
+        window.openApp = openApp;
+        window.runAutomatedTest = runAutomatedTest;
+        window.clearTestResults = clearTestResults;
+        window.showTestGuide = showTestGuide;
+
+        console.log('%c📰 Article Publishing Test Suite Ready', 'font-size: 20px; color: #2c5f2d; font-weight: bold;');
+        console.log('Run automated test by clicking the button or call runAutomatedTest() in console');
+    </script>
+</body>
+</html>

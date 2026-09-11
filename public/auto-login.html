@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Auto Login - The Headlight</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .container {
+            text-align: center;
+            padding: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+        }
+        h1 { margin: 0 0 20px 0; font-size: 32px; }
+        p { margin: 0 0 30px 0; opacity: 0.9; }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-top: 4px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .button-group {
+            display: flex;
+            gap: 10px;
+            flex-direction: column;
+            margin-top: 30px;
+        }
+        button {
+            padding: 15px 30px;
+            font-size: 16px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            background: white;
+            color: #667eea;
+            font-weight: bold;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        .admin { background: #4CAF50; color: white; }
+        .editor { background: #2196F3; color: white; }
+        .writer { background: #FF9800; color: white; }
+        .status {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚀 Quick Login</h1>
+        <p>Choose which role to sign in as:</p>
+
+        <div class="button-group">
+            <button class="admin" onclick="autoLogin('admin')">
+                👑 Login as Admin
+            </button>
+            <button class="editor" onclick="autoLogin('editor')">
+                ✏️ Login as Editor
+            </button>
+            <button class="writer" onclick="autoLogin('writer')">
+                📝 Login as Writer
+            </button>
+        </div>
+
+        <div id="status" class="status" style="display: none;"></div>
+    </div>
+
+    <script>
+        const accounts = {
+            admin: {
+                email: 'admin@theheadlight.edu',
+                password: 'admin123',
+                redirect: '/admin'
+            },
+            editor: {
+                email: 'editor@theheadlight.edu',
+                password: 'editor123',
+                redirect: '/editor'
+            },
+            writer: {
+                email: 'writer@theheadlight.edu',
+                password: 'writer123',
+                redirect: '/writer'
+            }
+        };
+
+        async function autoLogin(role) {
+            const account = accounts[role];
+            const statusEl = document.getElementById('status');
+
+            statusEl.style.display = 'block';
+            statusEl.innerHTML = `
+                <div class="spinner"></div>
+                Signing in as ${role}...
+            `;
+
+            try {
+                // Store mock user in localStorage (simulating mock auth)
+                const mockUser = {
+                    uid: `mock-${role}-1`,
+                    email: account.email,
+                    displayName: `${role.charAt(0).toUpperCase() + role.slice(1)} User`,
+                    photoURL: 'https://via.placeholder.com/150',
+                    emailVerified: true,
+                    role: role
+                };
+
+                localStorage.setItem('mockAuthUser', JSON.stringify(mockUser));
+                localStorage.setItem('school-newspaper-role', role);
+
+                statusEl.innerHTML = `✅ Signed in as ${role}!<br>Redirecting...`;
+
+                // Redirect to the app
+                setTimeout(() => {
+                    window.location.href = account.redirect;
+                }, 500);
+            } catch (error) {
+                statusEl.innerHTML = `❌ Error: ${error.message}`;
+            }
+        }
+
+        // Auto-login on load (optional - uncomment to auto-login as admin)
+        // window.onload = () => autoLogin('admin');
+    </script>
+</body>
+</html>
