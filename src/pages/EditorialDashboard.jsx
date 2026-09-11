@@ -8,10 +8,11 @@ import StickerManager from '../components/StickerManager'
 import WorkflowManager from '../components/WorkflowManager'
 import StaffManager from '../components/StaffManager'
 import { useArticles } from '../hooks/useArticles'
+import { formatDate } from '../utils/timestamp'
 
 function EditorialDashboard() {
   const { user } = useAuth()
-  const { articles: firestoreArticles, approveArticle, rejectArticle } = useArticles()
+  const { articles: firestoreArticles, approveArticle, rejectArticle, setStatus } = useArticles()
   const [activeTab, setActiveTab] = useState('articles')
   const [submissions, setSubmissions] = useState([])
   const [publishedArticles, setPublishedArticles] = useState([])
@@ -20,48 +21,20 @@ function EditorialDashboard() {
   const [rejectionReason, setRejectionReason] = useState('')
   const [showRejectDialog, setShowRejectDialog] = useState(null)
 
-  // Load submissions from Firestore
+  // Load articles from Firestore
   useEffect(() => {
-    if (firestoreArticles.length > 0) {
-      // Filter for submitted articles
-      const submitted = firestoreArticles.filter(a =>
-        a.status === 'Submitted' || a.status === 'Revision Requested'
-      )
-      setSubmissions(submitted)
-
-      // Filter for published articles
-      const published = firestoreArticles.filter(a => a.status === 'Published')
-      setPublishedArticles(published)
-
-      setLoading(false)
-    } else {
-      // Fallback to mock data if no Firestore articles
-      setTimeout(() => {
-        setSubmissions([
-          {
-            id: 'sub-1',
-            title: "New Student Council Initiatives",
-            author: "Emma Rodriguez",
-            submittedDate: "2024-01-10",
-            status: "Submitted",
-            wordCount: 650,
-            category: "Student Life",
-            excerpt: "The student council has announced several new initiatives for the spring semester..."
-          }
-        ])
-        setPublishedArticles(articles.filter(a => a.status === 'published'))
-        setLoading(false)
-      }, 1000)
-    }
+    setSubmissions(firestoreArticles.filter(a => a.status !== 'Published'))
+    setPublishedArticles(firestoreArticles.filter(a => a.status === 'Published'))
+    setLoading(false)
   }, [firestoreArticles])
 
   const getStatusColor = (status) => {
     switch (status) {
-      case 'submitted': return '#3b82f6'
-      case 'under_review': return '#f59e0b'
-      case 'approved': return '#10b981'
-      case 'published': return '#6b7280'
-      case 'rejected': return '#ef4444'
+      case 'Submitted': return '#3b82f6'
+      case 'In Progress': return '#f59e0b'
+      case 'Draft': return '#8b5cf6'
+      case 'Published': return '#10b981'
+      case 'Revision Requested': return '#ef4444'
       default: return '#6b7280'
     }
   }
@@ -191,7 +164,7 @@ function EditorialDashboard() {
                         <div style={{ flex: 1 }}>
                           <h3 style={{ margin: 0, marginBottom: 4 }}>{submission.title}</h3>
                           <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14 }}>
-                            By {submission.author} • {submission.category} • {submission.submittedDate}
+                            By {(submission.writers || submission.authors || []).join(', ') || submission.authorEmail || 'Unknown'} • {submission.category} • {formatDate(submission.submittedAt || submission.createdAt)}
                           </p>
                         </div>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
@@ -217,42 +190,38 @@ function EditorialDashboard() {
                       
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <div style={{ display: 'flex', gap: 8 }}>
+                          <Link to={`/editor/write?id=${submission.id}`} className="secondary" style={{ fontSize: 12 }}>
+                            Edit
+                          </Link>
                           <Link to={`/article/${submission.id}`} className="secondary" style={{ fontSize: 12 }}>
                             Preview
                           </Link>
-                          <button className="secondary" style={{ fontSize: 12 }}>
-                            Edit Metadata
-                          </button>
+                          {submission.googleDocLink && (
+                            <a href={submission.googleDocLink} target="_blank" rel="noopener noreferrer" className="secondary" style={{ fontSize: 12 }}>
+                              Open Doc
+                            </a>
+                          )}
                         </div>
                         <div style={{ display: 'flex', gap: 8 }}>
-                          {(submission.status === 'Submitted' || submission.status === 'Revision Requested') && (
-                            <>
-                              <button
-                                className="danger"
-                                style={{ fontSize: 12 }}
-                                disabled={processing === submission.id}
-                                onClick={() => {
-                                  setShowRejectDialog(submission.id)
-                                  setRejectionReason('')
-                                }}
-                              >
-                                Request Revision
-                              </button>
-                              <button
-                                className="primary"
-                                style={{ fontSize: 12 }}
-                                disabled={processing === submission.id}
-                                onClick={() => handlePublish(submission.id)}
-                              >
-                                {processing === submission.id ? 'Publishing…' : '✅ Approve & Publish'}
-                              </button>
-                            </>
-                          )}
-                          {submission.status === 'Published' && (
-                            <span style={{ color: 'var(--success-color)', fontSize: 12, fontWeight: 'bold' }}>
-                              ✓ Published
-                            </span>
-                          )}
+                          <button
+                            className="danger"
+                            style={{ fontSize: 12 }}
+                            disabled={processing === submission.id}
+                            onClick={() => {
+                              setShowRejectDialog(submission.id)
+                              setRejectionReason('')
+                            }}
+                          >
+                            Request Revision
+                          </button>
+                          <button
+                            className="primary"
+                            style={{ fontSize: 12 }}
+                            disabled={processing === submission.id}
+                            onClick={() => handlePublish(submission.id)}
+                          >
+                            {processing === submission.id ? 'Publishing…' : '✅ Publish'}
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -282,10 +251,16 @@ function EditorialDashboard() {
                       </p>
                     </div>
                     <div style={{ display: 'flex', gap: 8 }}>
-                      <button className="secondary" style={{ fontSize: 12 }}>
-                        Edit
-                      </button>
-                      <button className="danger" style={{ fontSize: 12 }}>
+                      {article.googleDocLink && (
+                        <a href={article.googleDocLink} target="_blank" rel="noopener noreferrer" className="secondary" style={{ fontSize: 12 }}>
+                          Edit Doc
+                        </a>
+                      )}
+                      <button
+                        className="danger"
+                        style={{ fontSize: 12 }}
+                        onClick={() => setStatus(article.id, 'Draft')}
+                      >
                         Unpublish
                       </button>
                     </div>
@@ -374,7 +349,7 @@ function EditorialDashboard() {
             <div style={{ display: 'grid', gap: 16 }}>
               <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16 }}>
                 <h3>Productivity Overview</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 16 }}>
                   <div style={{ textAlign: 'center', padding: 16, backgroundColor: 'var(--bg-secondary)', borderRadius: 8 }}>
                     <div style={{ fontSize: 24, fontWeight: 'bold', color: 'var(--primary-color)' }}>12</div>
                     <div>Articles Submitted</div>

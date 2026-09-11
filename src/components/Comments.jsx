@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { collection, query, where, orderBy, getDocs, addDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '../api/firebase'
 import { useAuth } from '../context/AuthContext'
+import { formatDate } from '../utils/timestamp'
 
 function Comments({ articleId }) {
   const [comments, setComments] = useState([])
@@ -152,7 +153,7 @@ function Comments({ articleId }) {
                   {comment.authorName}
                 </strong>
                 <span style={{ fontSize: '14px', color: 'var(--secondary-color)' }}>
-                  {comment.createdAt?.toDate?.().toLocaleDateString() || 'Just now'}
+                  {formatDate(comment.createdAt) || 'Just now'}
                 </span>
               </div>
               <p style={{ color: 'var(--text-color)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>

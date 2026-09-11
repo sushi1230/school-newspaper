@@ -1,26 +1,44 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, useEffect, useRef } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { articles, featuredArticle } from '../mocks'
+import DOMPurify from 'dompurify'
+import { articles as mockArticles, featuredArticle as mockFeatured } from '../mocks'
+import { useArticles } from '../hooks/useArticles'
+import ArticleInteractions from '../components/ArticleInteractions'
+import { formatDate } from '../utils/timestamp'
 import './ArticlePage.css'
 
-const allArticles = [featuredArticle, ...articles]
+const mockAll = [mockFeatured, ...mockArticles]
 
 function ArticlePage() {
   const { id } = useParams()
-  const numericId = Number(id)
-  const article = useMemo(() => allArticles.find(a => a.id === numericId), [numericId])
+  const { articles: firestoreArticles, loading, incrementViews } = useArticles()
   const [copied, setCopied] = useState(false)
+  const viewTracked = useRef(false)
+
+  // Try Firestore first (string ID), fall back to mock (numeric ID)
+  const article = useMemo(() => {
+    const fromFirestore = firestoreArticles.find(a => a.id === id)
+    if (fromFirestore) return fromFirestore
+    return mockAll.find(a => a.id === Number(id))
+  }, [id, firestoreArticles])
+
+  const isFirestoreArticle = firestoreArticles.some(a => a.id === id)
+
+  // Track view once per page load
+  useEffect(() => {
+    if (isFirestoreArticle && !viewTracked.current) {
+      viewTracked.current = true
+      incrementViews(id).catch(() => {})
+    }
+  }, [isFirestoreArticle, id, incrementViews])
 
   const relatedArticles = useMemo(() => {
     if (!article) return []
-    return allArticles
-      .filter(a => a.id !== article.id && a.category === article.category)
+    const pool = firestoreArticles.length > 0 ? firestoreArticles : mockAll
+    return pool
+      .filter(a => String(a.id) !== id && a.id !== Number(id) && a.category === article.category)
       .slice(0, 3)
-      .concat(
-        allArticles.filter(a => a.id !== article.id && a.category !== article.category).slice(0, Math.max(0, 3 - allArticles.filter(a => a.id !== article.id && a.category === article.category).length))
-      )
-      .slice(0, 3)
-  }, [article])
+  }, [article, firestoreArticles, id])
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(window.location.href).then(() => {
@@ -40,6 +58,16 @@ function ArticlePage() {
     window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, '_blank', 'noopener,noreferrer')
   }
 
+  if (loading && firestoreArticles.length === 0) {
+    return (
+      <main className="main-content">
+        <div style={{ textAlign: 'center', padding: 60 }}>
+          <div className="loading" style={{ margin: '0 auto' }}></div>
+        </div>
+      </main>
+    )
+  }
+
   if (!article) {
     return (
       <main className="main-content">
@@ -52,7 +80,10 @@ function ArticlePage() {
     )
   }
 
-  const bodyParagraphs = article.body ? article.body.split('\n\n').filter(Boolean) : [article.excerpt]
+  const isHtmlBody = article.body && /<[a-z][\s\S]*>/i.test(article.body)
+  const sanitizedHtml = isHtmlBody ? DOMPurify.sanitize(article.body) : null
+  const bodyParagraphs = !isHtmlBody ? (article.body ? article.body.split('\n\n').filter(Boolean) : [article.excerpt]) : []
+  const authors = article.authors || article.writers || []
 
   return (
     <main className="main-content">
@@ -64,11 +95,13 @@ function ArticlePage() {
           <h1 className="article-page-title">{article.title}</h1>
           <div className="article-meta-row">
             <div className="article-byline">
-              {article.authors?.length > 0 && <span>By {article.authors.join(', ')}</span>}
+              {authors.length > 0 && <span>By {authors.join(', ')}</span>}
               {article.editors?.length > 0 && <span className="meta-divider">•</span>}
               {article.editors?.length > 0 && <span>Edited by {article.editors.join(', ')}</span>}
             </div>
-            <span className="article-date-display">{article.date}</span>
+            <span className="article-date-display">
+              {article.date || formatDate(article.publishedAt, { month: 'long', day: 'numeric', year: 'numeric' })}
+            </span>
           </div>
         </header>
 
@@ -79,9 +112,10 @@ function ArticlePage() {
         )}
 
         <div className="article-body">
-          {bodyParagraphs.map((para, i) => (
-            <p key={i}>{para}</p>
-          ))}
+          {isHtmlBody
+            ? <div dangerouslySetInnerHTML={{ __html: sanitizedHtml }} />
+            : bodyParagraphs.map((para, i) => <p key={i}>{para}</p>)
+          }
         </div>
 
         <div className="article-share">
@@ -103,6 +137,8 @@ function ArticlePage() {
             </button>
           </div>
         </div>
+
+        {isFirestoreArticle && <ArticleInteractions articleId={id} />}
 
         {relatedArticles.length > 0 && (
           <section className="related-articles">

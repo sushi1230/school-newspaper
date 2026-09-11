@@ -1,212 +1,118 @@
-import { useState, useRef, useEffect } from 'react'
-import { useNotifications } from '../context/NotificationContext'
-import { useNavigate } from 'react-router-dom'
-import { formatRelativeTime } from '../utils/timestamp'
+import { useState, useEffect, useRef } from 'react'
+import { db } from '../api/firebase'
+import { collection, query, where, onSnapshot, orderBy, updateDoc, doc, limit } from 'firebase/firestore'
+import { useAuth } from '../context/AuthContext'
+import { Link } from 'react-router-dom'
 
 function NotificationBell() {
-  const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotifications()
-  const [isOpen, setIsOpen] = useState(false)
-  const dropdownRef = useRef(null)
-  const navigate = useNavigate()
+  const { user, role } = useAuth()
+  const [notifications, setNotifications] = useState([])
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
 
-  // Close dropdown when clicking outside
   useEffect(() => {
-    function handleClickOutside(event) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
-        setIsOpen(false)
-      }
+    if (!db || !user || (role !== 'editor' && role !== 'admin')) return
+    const q = query(
+      collection(db, 'notifications'),
+      where('recipientEmail', '==', user.email),
+      where('read', '==', false),
+      orderBy('createdAt', 'desc'),
+      limit(20)
+    )
+    const unsub = onSnapshot(q, snap => {
+      setNotifications(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+    }, () => {})
+    return () => unsub()
+  }, [user, role])
+
+  useEffect(() => {
+    function handleClick(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false)
     }
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
   }, [])
 
-  const handleNotificationClick = (notification) => {
-    markAsRead(notification.id)
-
-    // Navigate based on notification type
-    if (notification.type === 'doc_edit' && notification.articleId) {
-      navigate(`/articles/${notification.articleId}`)
-    } else if (notification.docUrl) {
-      window.open(notification.docUrl, '_blank')
-    }
-
-    setIsOpen(false)
+  async function markRead(notifId) {
+    if (!db) return
+    await updateDoc(doc(db, 'notifications', notifId), { read: true }).catch(() => {})
+    setNotifications(prev => prev.filter(n => n.id !== notifId))
   }
 
-  const getNotificationIcon = (type) => {
-    switch (type) {
-      case 'doc_edit': return '📝'
-      case 'doc_comment': return '💬'
-      case 'assignment': return '📋'
-      case 'deadline': return '⏰'
-      default: return '🔔'
-    }
+  async function markAllRead() {
+    await Promise.all(notifications.map(n => markRead(n.id)))
+    setOpen(false)
   }
+
+  if (role !== 'editor' && role !== 'admin') return null
 
   return (
-    <div style={{ position: 'relative' }} ref={dropdownRef}>
+    <div ref={ref} style={{ position: 'relative' }}>
       <button
-        onClick={() => setIsOpen(!isOpen)}
-        style={{
-          position: 'relative',
-          background: 'none',
-          border: 'none',
-          cursor: 'pointer',
-          fontSize: 20,
-          padding: 8,
-          color: 'var(--text-primary)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center'
-        }}
-        aria-label="Notifications"
+        onClick={() => setOpen(o => !o)}
+        style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '6px', position: 'relative', color: 'var(--text-primary)' }}
+        aria-label={`Notifications${notifications.length ? ` (${notifications.length})` : ''}`}
       >
-        🔔
-        {unreadCount > 0 && (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+        </svg>
+        {notifications.length > 0 && (
           <span style={{
-            position: 'absolute',
-            top: 4,
-            right: 4,
-            backgroundColor: '#ef4444',
-            color: 'white',
-            borderRadius: '50%',
-            width: 18,
-            height: 18,
-            fontSize: 11,
-            fontWeight: 'bold',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            border: '2px solid var(--bg-primary)'
+            position: 'absolute', top: 2, right: 2,
+            backgroundColor: '#ef4444', color: 'white',
+            borderRadius: '50%', width: 16, height: 16,
+            fontSize: 10, fontWeight: 700,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            lineHeight: 1
           }}>
-            {unreadCount > 9 ? '9+' : unreadCount}
+            {notifications.length > 9 ? '9+' : notifications.length}
           </span>
         )}
       </button>
 
-      {isOpen && (
+      {open && (
         <div style={{
-          position: 'absolute',
-          top: 'calc(100% + 8px)',
-          right: 0,
-          width: 380,
-          maxWidth: '90vw',
-          maxHeight: 500,
-          backgroundColor: 'var(--bg-secondary)',
-          border: '1px solid var(--border-color)',
-          borderRadius: 8,
-          boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
-          zIndex: 1000,
-          overflow: 'hidden',
-          display: 'flex',
-          flexDirection: 'column'
+          position: 'absolute', right: 0, top: '100%', marginTop: 4,
+          width: 320, backgroundColor: 'var(--bg-primary)',
+          border: '1px solid var(--border-color)', borderRadius: 8,
+          boxShadow: '0 8px 24px rgba(0,0,0,0.15)', zIndex: 1000, overflow: 'hidden'
         }}>
-          {/* Header */}
-          <div style={{
-            padding: '12px 16px',
-            borderBottom: '1px solid var(--border-color)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            backgroundColor: 'var(--bg-primary)'
-          }}>
-            <h3 style={{ margin: 0, fontSize: 16 }}>Notifications</h3>
-            {unreadCount > 0 && (
-              <button
-                onClick={markAllAsRead}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--accent-color)',
-                  cursor: 'pointer',
-                  fontSize: 13,
-                  padding: '4px 8px',
-                  fontWeight: 500
-                }}
-              >
+          <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span style={{ fontWeight: 700, fontSize: 14 }}>Notifications</span>
+            {notifications.length > 0 && (
+              <button onClick={markAllRead} style={{ fontSize: 12, color: 'var(--accent-color)', background: 'none', border: 'none', cursor: 'pointer' }}>
                 Mark all read
               </button>
             )}
           </div>
 
-          {/* Notifications list */}
-          <div style={{
-            overflowY: 'auto',
-            maxHeight: 440,
-            flexGrow: 1
-          }}>
-            {notifications.length === 0 ? (
-              <div style={{
-                padding: 32,
-                textAlign: 'center',
-                color: 'var(--text-secondary)',
-                fontSize: 14
-              }}>
-                <div style={{ fontSize: 32, marginBottom: 8 }}>🔔</div>
-                <p style={{ margin: 0 }}>No notifications yet</p>
-              </div>
-            ) : (
-              notifications.map((notif) => (
-                <div
-                  key={notif.id}
-                  onClick={() => handleNotificationClick(notif)}
-                  style={{
-                    padding: '12px 16px',
-                    borderBottom: '1px solid var(--border-color)',
-                    cursor: 'pointer',
-                    backgroundColor: notif.read ? 'transparent' : 'rgba(59, 130, 246, 0.05)',
-                    transition: 'background-color 0.2s',
-                    ':hover': {
-                      backgroundColor: 'var(--bg-primary)'
-                    }
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.backgroundColor = 'var(--bg-primary)'}
-                  onMouseLeave={(e) => e.currentTarget.style.backgroundColor = notif.read ? 'transparent' : 'rgba(59, 130, 246, 0.05)'}
-                >
-                  <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
-                    <div style={{ fontSize: 20, flexShrink: 0 }}>
-                      {getNotificationIcon(notif.type)}
-                    </div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{
-                        fontSize: 14,
-                        fontWeight: notif.read ? 'normal' : '600',
-                        marginBottom: 4,
-                        color: 'var(--text-primary)'
-                      }}>
-                        {notif.title}
-                      </div>
-                      <div style={{
-                        fontSize: 13,
-                        color: 'var(--text-secondary)',
-                        marginBottom: 6,
-                        lineHeight: 1.4
-                      }}>
-                        {notif.message}
-                      </div>
-                      <div style={{
-                        fontSize: 12,
-                        color: 'var(--text-secondary)',
-                        fontWeight: 500
-                      }}>
-                        {formatRelativeTime(notif.createdAt)}
-                      </div>
-                    </div>
-                    {!notif.read && (
-                      <div style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: '50%',
-                        backgroundColor: '#3b82f6',
-                        flexShrink: 0,
-                        marginTop: 4
-                      }} />
+          {notifications.length === 0 ? (
+            <p style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: 14, margin: 0 }}>
+              No new notifications
+            </p>
+          ) : (
+            <div style={{ maxHeight: 360, overflowY: 'auto' }}>
+              {notifications.map(n => (
+                <div key={n.id} style={{ padding: '12px 16px', borderBottom: '1px solid var(--border-color)', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 2 }}>{n.title}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.4 }}>{n.message}</div>
+                    {n.articleId && (
+                      <Link
+                        to={`/editor/write?id=${n.articleId}`}
+                        onClick={() => { markRead(n.id); setOpen(false) }}
+                        style={{ fontSize: 12, color: 'var(--accent-color)', display: 'inline-block', marginTop: 4 }}
+                      >
+                        Review article →
+                      </Link>
                     )}
                   </div>
+                  <button onClick={() => markRead(n.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-secondary)', fontSize: 16, padding: 0, lineHeight: 1 }} aria-label="Dismiss notification">×</button>
                 </div>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>
