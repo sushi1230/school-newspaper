@@ -3,6 +3,7 @@ import { storage, db } from '../firebase'
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { collection, addDoc } from 'firebase/firestore'
 import { useAuth } from '../context/AuthContext'
+import logger from '../utils/logger'
 
 /**
  * VideoUpload - Upload videos to Firebase Storage
@@ -108,7 +109,7 @@ export default function VideoUpload({ onUploadComplete }) {
       setTimeout(() => setUploadProgress(0), 2000)
     } catch (err) {
       setError(err?.message || 'Failed to upload video')
-      console.error('Video upload error:', err)
+      logger.error('Video upload error:', err)
     } finally {
       setUploading(false)
     }

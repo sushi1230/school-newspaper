@@ -13,6 +13,7 @@ import {
   subscribeToAnalytics
 } from '../lib/services/analyticsService'
 import './AnalyticsDashboard.css'
+import logger from '../utils/logger'
 
 function AnalyticsDashboard() {
   const [loading, setLoading] = useState(true)
@@ -61,7 +62,7 @@ function AnalyticsDashboard() {
         referrers: referrers.slice(0, 5)
       })
     } catch (error) {
-      console.error('Failed to load analytics:', error)
+      logger.error('Failed to load analytics:', error)
     } finally {
       setLoading(false)
     }

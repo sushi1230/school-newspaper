@@ -3,6 +3,7 @@ import { storage } from '../firebase'
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { useAuth } from '../context/AuthContext'
 import googleDocsService from '../services/googleDocsService'
+import logger from '../utils/logger'
 
 /**
  * EnhancedRichTextEditor - Professional rich text editor with image upload
@@ -71,7 +72,7 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
         onChange(editorRef.current.innerHTML)
       }
     } catch (err) {
-      console.error('Image upload error:', err)
+      logger.error('Image upload error:', err)
       alert('Failed to upload image: ' + err.message)
     } finally {
       setUploading(false)
@@ -157,7 +158,7 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
       alert(`Google Doc "${title}" created successfully!\nOpening in new tab...`)
       window.open(link, '_blank')
     } catch (err) {
-      console.error('Google Docs creation error:', err)
+      logger.error('Google Docs creation error:', err)
       alert('Failed to create Google Doc: ' + err.message)
     } finally {
       setCreatingGoogleDoc(false)

@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useEffect } from 'react'
 import { useAuth } from './AuthContext'
 import { db } from '../firebase'
 import { collection, query, where, onSnapshot, orderBy, limit, doc, updateDoc } from 'firebase/firestore'
+import logger from '../utils/logger'
 
 const NotificationContext = createContext()
 
@@ -48,7 +49,7 @@ export function NotificationProvider({ children }) {
       setNotifications(notifs)
       setUnreadCount(unread)
     }, (error) => {
-      console.error('Error fetching notifications:', error)
+      logger.error('Error fetching notifications:', error)
     })
 
     return () => unsubscribe()
@@ -61,7 +62,7 @@ export function NotificationProvider({ children }) {
       const notifRef = doc(db, 'notifications', notificationId)
       await updateDoc(notifRef, { read: true })
     } catch (error) {
-      console.error('Error marking notification as read:', error)
+      logger.error('Error marking notification as read:', error)
     }
   }
 
@@ -75,7 +76,7 @@ export function NotificationProvider({ children }) {
       )
       await Promise.all(promises)
     } catch (error) {
-      console.error('Error marking all as read:', error)
+      logger.error('Error marking all as read:', error)
     }
   }
 

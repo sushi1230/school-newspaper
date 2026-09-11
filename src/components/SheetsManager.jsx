@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useArticles } from '../hooks/useArticles'
 import googleSheetsService from '../services/googleSheetsService'
+import logger from '../utils/logger'
 
 function SheetsManager() {
   const { articles, loading: articlesLoading } = useArticles()
@@ -14,7 +15,7 @@ function SheetsManager() {
       const info = await googleSheetsService.getSpreadsheetInfo()
       setSpreadsheetInfo(info)
     } catch (error) {
-      console.error('Failed to get spreadsheet info:', error)
+      logger.error('Failed to get spreadsheet info:', error)
       alert('Failed to get spreadsheet info')
     }
   }
@@ -35,7 +36,7 @@ function SheetsManager() {
       setLastSync(new Date())
       alert(`Successfully synced ${articles.length} articles!`)
     } catch (error) {
-      console.error('Failed to bulk sync:', error)
+      logger.error('Failed to bulk sync:', error)
       alert('Failed to sync articles. Check console for details.')
     } finally {
       setSyncing(false)

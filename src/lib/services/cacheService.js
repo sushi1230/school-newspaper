@@ -1,3 +1,4 @@
+import logger from '../../utils/logger'
 /**
  * Simple cache service for API responses
  * Uses in-memory cache with localStorage fallback
@@ -41,7 +42,7 @@ class CacheService {
         }
       }
     } catch (error) {
-      console.warn('Cache get error:', error)
+      logger.warn('Cache get error:', error)
     }
 
     return null
@@ -64,7 +65,7 @@ class CacheService {
     try {
       localStorage.setItem(`cache_${key}`, JSON.stringify({ value, expiry }))
     } catch (error) {
-      console.warn('Cache set error:', error)
+      logger.warn('Cache set error:', error)
     }
   }
 
@@ -78,7 +79,7 @@ class CacheService {
     try {
       localStorage.removeItem(`cache_${key}`)
     } catch (error) {
-      console.warn('Cache delete error:', error)
+      logger.warn('Cache delete error:', error)
     }
   }
 
@@ -99,7 +100,7 @@ class CacheService {
       }
       keysToRemove.forEach(key => localStorage.removeItem(key))
     } catch (error) {
-      console.warn('Cache clear error:', error)
+      logger.warn('Cache clear error:', error)
     }
   }
 

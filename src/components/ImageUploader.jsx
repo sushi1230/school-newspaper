@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import PropTypes from 'prop-types'
 import { compressImage, validateImage, generateThumbnail, calculateSavings } from '../utils/imageOptimization'
+import logger from '../utils/logger'
 
 /**
  * ImageUploader - Component for uploading and compressing images
@@ -90,7 +91,7 @@ function ImageUploader({
         })
       }
     } catch (error) {
-      console.error('Image upload error:', error)
+      logger.error('Image upload error:', error)
       if (onError) onError(error)
       alert('Failed to process image. Please try again.')
     } finally {

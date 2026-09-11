@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react'
 import { db } from '../firebase'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import './LayoutManager.css'
+import logger from '../utils/logger'
 
 const AVAILABLE_COMPONENTS = [
   { id: 'featured', name: 'Featured Article', icon: '⭐', description: 'Large hero article' },
@@ -44,7 +45,7 @@ function LayoutManager() {
         setLayout(layoutDoc.data())
       }
     } catch (error) {
-      console.error('Failed to load layout:', error)
+      logger.error('Failed to load layout:', error)
     }
   }
 
@@ -62,7 +63,7 @@ function LayoutManager() {
       setMessage('✅ Layout saved successfully!')
       setTimeout(() => setMessage(''), 3000)
     } catch (error) {
-      console.error('Failed to save layout:', error)
+      logger.error('Failed to save layout:', error)
       setMessage('❌ Failed to save layout')
     } finally {
       setSaving(false)

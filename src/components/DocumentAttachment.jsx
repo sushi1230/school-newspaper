@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { storage } from '../firebase'
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { useAuth } from '../context/AuthContext'
+import logger from '../utils/logger'
 
 /**
  * DocumentAttachment - Upload and display PDF and document attachments
@@ -85,7 +86,7 @@ export default function DocumentAttachment({ onUploadComplete, existingAttachmen
       e.target.value = '' // Reset input
     } catch (err) {
       setError(err?.message || 'Failed to upload document')
-      console.error('Document upload error:', err)
+      logger.error('Document upload error:', err)
     } finally {
       setUploading(false)
     }

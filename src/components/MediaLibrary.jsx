@@ -3,6 +3,7 @@ import { storage, db } from '../firebase'
 import { ref, uploadBytes, getDownloadURL, deleteObject, listAll } from 'firebase/storage'
 import { collection, addDoc, deleteDoc, doc, onSnapshot, query, orderBy } from 'firebase/firestore'
 import { useAuth } from '../context/AuthContext'
+import logger from '../utils/logger'
 
 const MEDIA_COLLECTION = 'media'
 
@@ -113,7 +114,7 @@ export default function MediaLibrary({ onSelectMedia, selectionMode = false }) {
       setTimeout(() => setUploadProgress(0), 2000)
     } catch (err) {
       setError(err?.message || 'Failed to upload file')
-      console.error('Upload error:', err)
+      logger.error('Upload error:', err)
     } finally {
       setUploading(false)
     }
@@ -132,7 +133,7 @@ export default function MediaLibrary({ onSelectMedia, selectionMode = false }) {
       await deleteDoc(doc(db, MEDIA_COLLECTION, mediaItem.id))
     } catch (err) {
       setError(err?.message || 'Failed to delete file')
-      console.error('Delete error:', err)
+      logger.error('Delete error:', err)
     }
   }
 

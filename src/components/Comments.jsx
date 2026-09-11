@@ -3,6 +3,7 @@ import { collection, query, where, orderBy, getDocs, addDoc, serverTimestamp } f
 import { db } from '../api/firebase'
 import { useAuth } from '../context/AuthContext'
 import { formatDate } from '../utils/timestamp'
+import logger from '../utils/logger'
 
 function Comments({ articleId }) {
   const [comments, setComments] = useState([])
@@ -16,7 +17,7 @@ function Comments({ articleId }) {
     async function loadComments() {
       // Check if Firebase is initialized
       if (!db) {
-        console.warn('Firebase not initialized, comments unavailable')
+        logger.warn('Firebase not initialized, comments unavailable')
         setLoading(false)
         return
       }
@@ -38,7 +39,7 @@ function Comments({ articleId }) {
 
         setComments(loadedComments)
       } catch (error) {
-        console.error('Error loading comments:', error)
+        logger.error('Error loading comments:', error)
       } finally {
         setLoading(false)
       }
@@ -80,7 +81,7 @@ function Comments({ articleId }) {
       setNewComment('')
       alert('Comment submitted! It will appear after moderation.')
     } catch (error) {
-      console.error('Error submitting comment:', error)
+      logger.error('Error submitting comment:', error)
       alert('Failed to submit comment. Please try again.')
     } finally {
       setSubmitting(false)

@@ -9,6 +9,7 @@ import WorkflowManager from '../components/WorkflowManager'
 import StaffManager from '../components/StaffManager'
 import { useArticles } from '../hooks/useArticles'
 import { formatDate } from '../utils/timestamp'
+import logger from '../utils/logger'
 
 function EditorialDashboard() {
   const { user } = useAuth()
@@ -48,7 +49,7 @@ function EditorialDashboard() {
       // Update is handled by Firestore real-time listener
       alert('Article approved and published! Writer has been notified.')
     } catch (err) {
-      console.error('Failed to approve article:', err)
+      logger.error('Failed to approve article:', err)
       alert('Failed to approve article. Please try again.')
     } finally {
       setProcessing(null)
@@ -65,7 +66,7 @@ function EditorialDashboard() {
       setRejectionReason('')
       alert('Article sent back for revisions. Writer has been notified.')
     } catch (err) {
-      console.error('Failed to reject article:', err)
+      logger.error('Failed to reject article:', err)
       alert('Failed to reject article. Please try again.')
     } finally {
       setProcessing(null)

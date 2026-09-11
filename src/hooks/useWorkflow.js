@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { db } from '../firebase'
 import { doc, getDoc, onSnapshot } from 'firebase/firestore'
+import logger from '../utils/logger'
 
 const DEFAULT_STEPS = [
   'Draft',
@@ -33,7 +34,7 @@ export function useWorkflow() {
         setLoading(false)
       },
       (error) => {
-        console.error('Error loading workflow:', error)
+        logger.error('Error loading workflow:', error)
         setSteps(DEFAULT_STEPS)
         setLoading(false)
       }

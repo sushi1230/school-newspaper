@@ -1,3 +1,4 @@
+import logger from '../utils/logger'
 // Google Drive and Sheets API Integration Service
 // This service handles authentication and API calls to Google services
 
@@ -43,16 +44,16 @@ class GoogleIntegrationService {
         throw new Error('Google Auth API not properly initialized')
       }
       if (!this.driveApi) {
-        console.warn('Google Drive API not available')
+        logger.warn('Google Drive API not available')
       }
       if (!this.sheetsApi) {
-        console.warn('Google Sheets API not available')
+        logger.warn('Google Sheets API not available')
       }
 
       this.isInitialized = true
-      console.log('Google APIs initialized successfully')
+      logger.info('Google APIs initialized successfully')
     } catch (error) {
-      console.error('Failed to initialize Google APIs:', error)
+      logger.error('Failed to initialize Google APIs:', error)
       throw error
     }
   }
@@ -90,10 +91,10 @@ class GoogleIntegrationService {
 
     try {
       const user = await this.authInstance.signIn()
-      console.log('Signed in:', user.getBasicProfile().getName())
+      logger.info('Signed in:', user.getBasicProfile().getName())
       return user
     } catch (error) {
-      console.error('Sign in failed:', error)
+      logger.error('Sign in failed:', error)
       throw error
     }
   }
@@ -102,7 +103,7 @@ class GoogleIntegrationService {
   async signOut() {
     if (this.authInstance) {
       await this.authInstance.signOut()
-      console.log('Signed out')
+      logger.info('Signed out')
     }
   }
 
@@ -143,7 +144,7 @@ class GoogleIntegrationService {
 
       return response.result.files
     } catch (error) {
-      console.error('Error fetching Drive files:', error)
+      logger.error('Error fetching Drive files:', error)
       throw error
     }
   }
@@ -182,7 +183,7 @@ class GoogleIntegrationService {
 
       return response.json()
     } catch (error) {
-      console.error('Error creating Drive file:', error)
+      logger.error('Error creating Drive file:', error)
       throw error
     }
   }
@@ -205,7 +206,7 @@ class GoogleIntegrationService {
 
       return response.result.values
     } catch (error) {
-      console.error('Error fetching sheet data:', error)
+      logger.error('Error fetching sheet data:', error)
       throw error
     }
   }
@@ -231,7 +232,7 @@ class GoogleIntegrationService {
 
       return response.result
     } catch (error) {
-      console.error('Error updating sheet data:', error)
+      logger.error('Error updating sheet data:', error)
       throw error
     }
   }
@@ -258,7 +259,7 @@ class GoogleIntegrationService {
 
       return response.result
     } catch (error) {
-      console.error('Error appending sheet data:', error)
+      logger.error('Error appending sheet data:', error)
       throw error
     }
   }
@@ -278,7 +279,7 @@ class GoogleIntegrationService {
         return assignment
       })
     } catch (error) {
-      console.error('Error fetching writer assignments:', error)
+      logger.error('Error fetching writer assignments:', error)
       // Return mock data if API fails
       return [
         {
@@ -298,7 +299,7 @@ class GoogleIntegrationService {
       const range = `Assignments!E${assignmentId + 1}:F${assignmentId + 1}`
       await this.updateSheetData(spreadsheetId, range, [[status, wordCount]])
     } catch (error) {
-      console.error('Error updating assignment progress:', error)
+      logger.error('Error updating assignment progress:', error)
       throw error
     }
   }
@@ -318,7 +319,7 @@ class GoogleIntegrationService {
         return submission
       })
     } catch (error) {
-      console.error('Error fetching editorial dashboard:', error)
+      logger.error('Error fetching editorial dashboard:', error)
       // Return mock data if API fails
       return [
         {
@@ -337,7 +338,7 @@ class GoogleIntegrationService {
       const range = `Submissions!D${submissionId + 1}`
       await this.updateSheetData(spreadsheetId, range, [[status]])
     } catch (error) {
-      console.error('Error updating submission status:', error)
+      logger.error('Error updating submission status:', error)
       throw error
     }
   }

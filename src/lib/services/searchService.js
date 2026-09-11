@@ -1,4 +1,5 @@
 import { articles as mockArticles, featuredArticle } from '../../mocks'
+import logger from '../../utils/logger'
 
 const allMockArticles = [featuredArticle, ...mockArticles]
 
@@ -40,7 +41,7 @@ export async function searchArticles(searchTerm, filters = {}) {
 
     // Check if Firebase is initialized
     if (!db) {
-      console.warn('Firebase not initialized, using mock data for search')
+      logger.warn('Firebase not initialized, using mock data for search')
       return filterArticles(allMockArticles, searchLower, filters)
     }
 
@@ -82,7 +83,7 @@ export async function getPopularSearches() {
 
     // Check if Firebase is initialized
     if (!db) {
-      console.warn('Firebase not initialized, cannot fetch popular searches')
+      logger.warn('Firebase not initialized, cannot fetch popular searches')
       return []
     }
 
@@ -101,7 +102,7 @@ export async function getPopularSearches() {
 
     return searches
   } catch (error) {
-    console.error('Error getting popular searches:', error)
+    logger.error('Error getting popular searches:', error)
     return []
   }
 }
@@ -116,8 +117,8 @@ export async function trackSearch(searchTerm) {
   try {
     // This would typically be done server-side via Cloud Function
     // For now, we'll just log it
-    console.log('Search tracked:', searchTerm)
+    logger.info('Search tracked:', searchTerm)
   } catch (error) {
-    console.error('Error tracking search:', error)
+    logger.error('Error tracking search:', error)
   }
 }

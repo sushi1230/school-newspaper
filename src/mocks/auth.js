@@ -1,3 +1,4 @@
+import logger from '../utils/logger'
 /**
  * Mock Authentication System
  * Simulates Firebase Authentication for local development/testing
@@ -89,12 +90,12 @@ const mockAuth = new MockAuth()
 
 // Export functions that match Firebase Auth API
 export const signInWithGoogle = () => {
-  console.log('[MockAuth] Signing in with mock Google account')
+  logger.info('[MockAuth] Signing in with mock Google account')
   return mockAuth.signInWithPopup()
 }
 
 export const signOutUser = () => {
-  console.log('[MockAuth] Signing out')
+  logger.info('[MockAuth] Signing out')
   return mockAuth.signOut()
 }
 

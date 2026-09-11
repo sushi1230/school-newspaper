@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { db } from '../firebase'
 import { doc, setDoc, getDoc } from 'firebase/firestore'
+import logger from '../utils/logger'
 
 const WORKFLOW_DOC = 'settings'
 const WORKFLOW_ID = 'workflow'
@@ -38,7 +39,7 @@ function WorkflowManager() {
       }
       setLoading(false)
     } catch (err) {
-      console.error('Failed to load workflow steps:', err)
+      logger.error('Failed to load workflow steps:', err)
       setLoading(false)
     }
   }
@@ -57,7 +58,7 @@ function WorkflowManager() {
       }, { merge: true })
       setSteps(newSteps)
     } catch (err) {
-      console.error('Failed to save workflow steps:', err)
+      logger.error('Failed to save workflow steps:', err)
     } finally {
       setSaving(false)
     }

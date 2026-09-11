@@ -4,6 +4,7 @@ import { useArticles } from '../hooks/useArticles'
 import { useStaff } from '../hooks/useStaff'
 import googleDocsService from '../services/googleDocsService'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import logger from '../utils/logger'
 
 function EditorWrite() {
   const { user } = useAuth()
@@ -59,7 +60,7 @@ function EditorWrite() {
       try {
         await googleDocsService.watchDocument(docId, articleId || 'new')
       } catch (err) {
-        console.warn('Failed to watch document:', err)
+        logger.warn('Failed to watch document:', err)
       }
 
       // Auto-share with writers and editors
@@ -72,11 +73,11 @@ function EditorWrite() {
         try {
           await googleDocsService.shareDoc(docId, email, 'writer')
         } catch (err) {
-          console.warn(`Failed to share with ${email}:`, err)
+          logger.warn(`Failed to share with ${email}:`, err)
         }
       }
     } catch (error) {
-      console.error('Failed to create Google Doc:', error)
+      logger.error('Failed to create Google Doc:', error)
       alert('Failed to create Google Doc. Please try again.')
     } finally {
       setCreatingDoc(false)
@@ -114,7 +115,7 @@ function EditorWrite() {
 
       setLastSaved(new Date())
     } catch (error) {
-      console.error('Failed to save article:', error)
+      logger.error('Failed to save article:', error)
       alert('Failed to save article. Please try again.')
     } finally {
       setSaving(false)
@@ -138,7 +139,7 @@ function EditorWrite() {
       alert('Content synced from Google Doc!')
       setLastSaved(new Date())
     } catch (error) {
-      console.error('Failed to sync from Google Doc:', error)
+      logger.error('Failed to sync from Google Doc:', error)
       alert('Failed to sync content. Please try again.')
     } finally {
       setSaving(false)

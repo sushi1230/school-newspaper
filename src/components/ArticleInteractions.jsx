@@ -5,6 +5,7 @@ import {
   doc, updateDoc, increment, getDoc, serverTimestamp
 } from 'firebase/firestore'
 import { formatDate } from '../utils/timestamp'
+import logger from '../utils/logger'
 
 export default function ArticleInteractions({ articleId }) {
   const [likes, setLikes] = useState(0)
@@ -49,7 +50,7 @@ export default function ArticleInteractions({ articleId }) {
       localStorage.setItem(likeKey, '1')
       setLiked(true)
     } catch (e) {
-      console.error('Like failed', e)
+      logger.error('Like failed', e)
     }
   }
 

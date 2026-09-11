@@ -11,6 +11,7 @@ import {
   updateDocument
 } from '../../api/firebase/firestore'
 import { COLLECTIONS } from '../models/constants'
+import logger from '../../utils/logger'
 
 const ANALYTICS_COLLECTION = 'analytics'
 const PAGE_VIEWS_COLLECTION = 'pageViews'
@@ -42,7 +43,7 @@ export const trackPageView = async (pageData) => {
 
     return true
   } catch (error) {
-    console.error('Failed to track page view:', error)
+    logger.error('Failed to track page view:', error)
     return false
   }
 }
@@ -69,7 +70,7 @@ const incrementDailyStats = async (date, path) => {
       })
     })
   } catch (error) {
-    console.error('Failed to update daily stats:', error)
+    logger.error('Failed to update daily stats:', error)
   }
 }
 
@@ -81,7 +82,7 @@ export const getTotalSiteViews = async () => {
     const views = await getDocuments(PAGE_VIEWS_COLLECTION)
     return views.length
   } catch (error) {
-    console.error('Failed to get total views:', error)
+    logger.error('Failed to get total views:', error)
     return 0
   }
 }
@@ -116,7 +117,7 @@ export const getViewsByPage = async (startDate = null, endDate = null) => {
     // Convert to array and sort by views
     return Object.values(viewsByPage).sort((a, b) => b.views - a.views)
   } catch (error) {
-    console.error('Failed to get views by page:', error)
+    logger.error('Failed to get views by page:', error)
     return []
   }
 }
@@ -145,7 +146,7 @@ export const getViewsByArticle = async () => {
 
     return Object.values(articleViews).sort((a, b) => b.views - a.views)
   } catch (error) {
-    console.error('Failed to get article views:', error)
+    logger.error('Failed to get article views:', error)
     return []
   }
 }
@@ -185,7 +186,7 @@ export const getDailyViewTrends = async (days = 30) => {
       .map(([date, views]) => ({ date, views }))
       .sort((a, b) => a.date.localeCompare(b.date))
   } catch (error) {
-    console.error('Failed to get daily trends:', error)
+    logger.error('Failed to get daily trends:', error)
     return []
   }
 }
@@ -249,7 +250,7 @@ export const getReferrerStats = async () => {
       .map(([source, count]) => ({ source, count }))
       .sort((a, b) => b.count - a.count)
   } catch (error) {
-    console.error('Failed to get referrer stats:', error)
+    logger.error('Failed to get referrer stats:', error)
     return []
   }
 }

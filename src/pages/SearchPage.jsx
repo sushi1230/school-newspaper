@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { searchArticles, trackSearch } from '../lib/services/searchService'
 import ArticleCard from '../components/ArticleCard'
 import { SearchResultsSkeleton } from '../components/LoadingSkeleton'
+import logger from '../utils/logger'
 
 function SearchPage() {
   const [query, setQuery] = useState('')
@@ -27,7 +28,7 @@ function SearchPage() {
       setResults(searchResults)
       trackSearch(searchTerm)
     } catch (error) {
-      console.error('Search failed:', error)
+      logger.error('Search failed:', error)
       setResults([])
     } finally {
       setLoading(false)

@@ -20,6 +20,7 @@ import {
   writeBatch
 } from 'firebase/firestore'
 import { db, isConfigured } from './config'
+import logger from '../../utils/logger'
 
 /**
  * Get a collection reference
@@ -132,7 +133,7 @@ export const subscribeToCollection = (collectionName, callback, options = {}) =>
       callback(docs)
     },
     (error) => {
-      console.error(`[Firestore] Error subscribing to ${collectionName}:`, error)
+      logger.error(`[Firestore] Error subscribing to ${collectionName}:`, error)
       callback([])
     }
   )
@@ -154,7 +155,7 @@ export const subscribeToDocument = (collectionName, docId, callback) => {
       callback(doc.exists() ? { id: doc.id, ...doc.data() } : null)
     },
     (error) => {
-      console.error(`[Firestore] Error subscribing to document:`, error)
+      logger.error(`[Firestore] Error subscribing to document:`, error)
       callback(null)
     }
   )

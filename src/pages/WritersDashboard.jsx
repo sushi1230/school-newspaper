@@ -7,6 +7,7 @@ import googleDocsService from '../services/googleDocsService'
 import { getGoogleAccessToken, signInWithGoogle } from '../api/firebase/auth'
 import { mockAssignments } from '../mocks'
 import { useArticles } from '../hooks/useArticles'
+import logger from '../utils/logger'
 
 function WritersDashboard() {
   const { user } = useAuth()
@@ -21,7 +22,7 @@ function WritersDashboard() {
       await signInWithGoogle()
       setGoogleConnected(!!getGoogleAccessToken())
     } catch (err) {
-      console.error('Google connect failed:', err)
+      logger.error('Google connect failed:', err)
     } finally {
       setConnectingGoogle(false)
     }
@@ -59,12 +60,12 @@ function WritersDashboard() {
       try {
         await googleDocsService.watchDocument(docId, String(id))
       } catch (err) {
-        console.warn('Failed to watch document:', err)
+        logger.warn('Failed to watch document:', err)
       }
 
       setCreatingDocId(null)
     } catch (err) {
-      console.error('Failed to create doc:', err)
+      logger.error('Failed to create doc:', err)
       setCreatingDocId(null)
     }
   }
@@ -102,7 +103,7 @@ function WritersDashboard() {
       ))
       alert('Article submitted successfully! Your editor will be notified.')
     } catch (err) {
-      console.error('Failed to submit article:', err)
+      logger.error('Failed to submit article:', err)
       alert('Failed to submit article. Please try again.')
     } finally {
       setSubmitting(null)

@@ -1,3 +1,4 @@
+import logger from '../utils/logger'
 // Google Drive Integration Service
 // Client-side OAuth 2.0 integration (works on Firebase free tier!)
 
@@ -55,8 +56,8 @@ class GoogleDriveService {
 
       // Check if CLIENT_ID is configured
       if (!CLIENT_ID) {
-        console.warn('Google Client ID not configured. Using mock mode.');
-        console.warn('Add VITE_GOOGLE_CLIENT_ID to your .env file');
+        logger.warn('Google Client ID not configured. Using mock mode.');
+        logger.warn('Add VITE_GOOGLE_CLIENT_ID to your .env file');
         this.useMockMode();
         return;
       }
@@ -78,11 +79,11 @@ class GoogleDriveService {
       this.isSignedIn = window.gapi.auth2.getAuthInstance().isSignedIn.get();
       this.isInitialized = true;
 
-      console.log('Google Drive integration initialized (OAuth 2.0)');
-      console.log('Signed in:', this.isSignedIn);
+      logger.info('Google Drive integration initialized (OAuth 2.0)');
+      logger.info('Signed in:', this.isSignedIn);
     } catch (error) {
-      console.error('Failed to initialize Google Drive service:', error);
-      console.warn('Falling back to mock mode');
+      logger.error('Failed to initialize Google Drive service:', error);
+      logger.warn('Falling back to mock mode');
       this.useMockMode();
     }
   }
@@ -92,13 +93,13 @@ class GoogleDriveService {
     this.folderId = "1ABC123DEF456GHI789"; // Mock folder ID
     this.isInitialized = true;
     this.mockMode = true;
-    console.log('Google Drive running in MOCK mode');
+    logger.info('Google Drive running in MOCK mode');
   }
 
   // Sign in to Google
   async signIn() {
     if (this.mockMode) {
-      console.warn('Sign in not available in mock mode');
+      logger.warn('Sign in not available in mock mode');
       return false;
     }
 
@@ -109,7 +110,7 @@ class GoogleDriveService {
       this.isSignedIn = true;
       return true;
     } catch (error) {
-      console.error('Sign in failed:', error);
+      logger.error('Sign in failed:', error);
       return false;
     }
   }
@@ -210,7 +211,7 @@ class GoogleDriveService {
     await this.initialize()
     
     // In real implementation, this would upload to Google Drive
-    console.log(`Uploading ${file.name} to folder ${folderId}`)
+    logger.info(`Uploading ${file.name} to folder ${folderId}`)
     
     return {
       id: `file_${Date.now()}`,
@@ -227,7 +228,7 @@ class GoogleDriveService {
 
     // Mock mode fallback
     if (this.mockMode) {
-      console.log(`[MOCK] Creating document "${name}"`);
+      logger.info(`[MOCK] Creating document "${name}"`);
       return {
         id: `doc_${Date.now()}`,
         name: name,
@@ -260,7 +261,7 @@ class GoogleDriveService {
 
       const doc = response.result;
 
-      console.log(`Created Google Doc: ${doc.name} (${doc.id})`);
+      logger.info(`Created Google Doc: ${doc.name} (${doc.id})`);
 
       return {
         id: doc.id,
@@ -269,7 +270,7 @@ class GoogleDriveService {
         createdAt: doc.createdTime
       };
     } catch (error) {
-      console.error('Error creating document:', error);
+      logger.error('Error creating document:', error);
       throw new Error(`Failed to create document: ${error.message}`);
     }
   }
@@ -331,7 +332,7 @@ class GoogleDriveService {
         html: htmlContent
       };
     } catch (error) {
-      console.error('Error getting document:', error);
+      logger.error('Error getting document:', error);
       throw new Error(`Failed to get document: ${error.message}`);
     }
   }

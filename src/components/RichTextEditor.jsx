@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import logger from '../utils/logger'
 
 function RichTextEditor({ value = '', onChange, placeholder = 'Enter text...' }) {
   const editorRef = useRef(null)
@@ -36,7 +37,7 @@ function RichTextEditor({ value = '', onChange, placeholder = 'Enter text...' })
         onChange(editorRef.current.innerHTML)
       }
     } catch (err) {
-      console.error('Failed to apply style:', err)
+      logger.error('Failed to apply style:', err)
     }
   }
 

@@ -1,3 +1,4 @@
+import logger from './logger'
 /**
  * Service Worker Registration Utility
  * Handles registration, updates, and offline detection
@@ -16,13 +17,13 @@ const isProduction = process.env.NODE_ENV === 'production'
  */
 export async function register(config = {}) {
   if (!isSupported) {
-    console.log('[SW] Service workers are not supported in this browser')
+    logger.info('[SW] Service workers are not supported in this browser')
     return
   }
 
   // Only register in production by default
   if (!isProduction && !config.forceDevelopment) {
-    console.log('[SW] Skipping service worker registration in development')
+    logger.info('[SW] Skipping service worker registration in development')
     return
   }
 
@@ -31,7 +32,7 @@ export async function register(config = {}) {
       scope: '/',
     })
 
-    console.log('[SW] Service worker registered successfully:', registration.scope)
+    logger.info('[SW] Service worker registered successfully:', registration.scope)
 
     // Handle updates
     registration.addEventListener('updatefound', () => {
@@ -41,7 +42,7 @@ export async function register(config = {}) {
 
       newWorker.addEventListener('statechange', () => {
         if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-          console.log('[SW] New content available, please refresh')
+          logger.info('[SW] New content available, please refresh')
 
           // Notify user of update
           if (config.onUpdate) {
@@ -65,7 +66,7 @@ export async function register(config = {}) {
 
     return registration
   } catch (error) {
-    console.error('[SW] Service worker registration failed:', error)
+    logger.error('[SW] Service worker registration failed:', error)
     if (config.onError) {
       config.onError(error)
     }
@@ -86,12 +87,12 @@ export async function unregister() {
     const success = await registration.unregister()
 
     if (success) {
-      console.log('[SW] Service worker unregistered successfully')
+      logger.info('[SW] Service worker unregistered successfully')
     }
 
     return success
   } catch (error) {
-    console.error('[SW] Service worker unregistration failed:', error)
+    logger.error('[SW] Service worker unregistration failed:', error)
     return false
   }
 }
@@ -112,12 +113,12 @@ export function isOnline() {
  */
 export function addConnectivityListeners(onOnline, onOffline) {
   const handleOnline = () => {
-    console.log('[SW] Connection restored')
+    logger.info('[SW] Connection restored')
     if (onOnline) onOnline()
   }
 
   const handleOffline = () => {
-    console.log('[SW] Connection lost')
+    logger.info('[SW] Connection lost')
     if (onOffline) onOffline()
   }
 
@@ -137,7 +138,7 @@ export function addConnectivityListeners(onOnline, onOffline) {
  */
 export async function requestNotificationPermission() {
   if (!('Notification' in window)) {
-    console.log('[SW] Notifications not supported')
+    logger.info('[SW] Notifications not supported')
     return false
   }
 
@@ -146,7 +147,7 @@ export async function requestNotificationPermission() {
   }
 
   if (Notification.permission === 'denied') {
-    console.log('[SW] Notification permission denied')
+    logger.info('[SW] Notification permission denied')
     return false
   }
 
@@ -154,7 +155,7 @@ export async function requestNotificationPermission() {
     const permission = await Notification.requestPermission()
     return permission === 'granted'
   } catch (error) {
-    console.error('[SW] Notification permission request failed:', error)
+    logger.error('[SW] Notification permission request failed:', error)
     return false
   }
 }
@@ -166,12 +167,12 @@ export async function requestNotificationPermission() {
  */
 export async function showNotification(title, options = {}) {
   if (!('Notification' in window)) {
-    console.log('[SW] Notifications not supported')
+    logger.info('[SW] Notifications not supported')
     return
   }
 
   if (Notification.permission !== 'granted') {
-    console.log('[SW] Notification permission not granted')
+    logger.info('[SW] Notification permission not granted')
     return
   }
 
@@ -185,7 +186,7 @@ export async function showNotification(title, options = {}) {
       ...options,
     })
   } catch (error) {
-    console.error('[SW] Show notification failed:', error)
+    logger.error('[SW] Show notification failed:', error)
   }
 }
 
@@ -204,9 +205,9 @@ export async function cacheUrls(urls) {
       urls,
     })
 
-    console.log('[SW] Caching URLs:', urls)
+    logger.info('[SW] Caching URLs:', urls)
   } catch (error) {
-    console.error('[SW] Cache URLs failed:', error)
+    logger.error('[SW] Cache URLs failed:', error)
   }
 }
 
@@ -234,7 +235,7 @@ export function captureInstallPrompt() {
     e.preventDefault()
     // Stash the event so it can be triggered later
     deferredPrompt = e
-    console.log('[SW] Install prompt captured')
+    logger.info('[SW] Install prompt captured')
   })
 }
 
@@ -244,7 +245,7 @@ export function captureInstallPrompt() {
  */
 export async function showInstallPrompt() {
   if (!deferredPrompt) {
-    console.log('[SW] No install prompt available')
+    logger.info('[SW] No install prompt available')
     return false
   }
 
@@ -255,14 +256,14 @@ export async function showInstallPrompt() {
     // Wait for the user to respond to the prompt
     const { outcome } = await deferredPrompt.userChoice
 
-    console.log(`[SW] User ${outcome} the install prompt`)
+    logger.info(`[SW] User ${outcome} the install prompt`)
 
     // Clear the deferredPrompt for next time
     deferredPrompt = null
 
     return outcome === 'accepted'
   } catch (error) {
-    console.error('[SW] Install prompt failed:', error)
+    logger.error('[SW] Install prompt failed:', error)
     return false
   }
 }
@@ -272,7 +273,7 @@ export async function showInstallPrompt() {
  */
 export function onAppInstalled() {
   window.addEventListener('appinstalled', () => {
-    console.log('[SW] App installed successfully')
+    logger.info('[SW] App installed successfully')
     deferredPrompt = null
   })
 }
@@ -290,7 +291,7 @@ export async function checkForUpdates() {
 
     return registration.waiting !== null
   } catch (error) {
-    console.error('[SW] Check for updates failed:', error)
+    logger.error('[SW] Check for updates failed:', error)
     return false
   }
 }
@@ -308,7 +309,7 @@ export async function skipWaiting() {
       registration.waiting.postMessage({ type: 'SKIP_WAITING' })
     }
   } catch (error) {
-    console.error('[SW] Skip waiting failed:', error)
+    logger.error('[SW] Skip waiting failed:', error)
   }
 }
 

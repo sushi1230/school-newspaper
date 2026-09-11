@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { useNavigate } from 'react-router-dom'
+import logger from '../utils/logger'
 
 function Login() {
   const [mode, setMode] = useState('signin') // 'signin' | 'signup'
@@ -15,7 +16,7 @@ function Login() {
 
   // Debug logging
   useEffect(() => {
-    console.log('[Login] Auth state:', { user: user?.email, role, authLoading })
+    logger.info('[Login] Auth state:', { user: user?.email, role, authLoading })
   }, [user, role, authLoading])
 
   // Redirect if already logged in — wait for auth loading to finish so role is set
@@ -24,7 +25,7 @@ function Login() {
       const redirectPath = role === 'admin' ? '/admin' :
                          role === 'editor' ? '/editor' :
                          role === 'writer' ? '/writer' : '/'
-      console.log('Redirecting to:', redirectPath, 'Role:', role)
+      logger.info('Redirecting to:', redirectPath, 'Role:', role)
       navigate(redirectPath)
     }
   }, [user, role, authLoading, navigate])
@@ -40,7 +41,7 @@ function Login() {
       } else {
         setError('Sign in failed. Please try again.')
       }
-      console.error('Google sign in error:', error)
+      logger.error('Google sign in error:', error)
     } finally {
       setLoading(false)
     }
@@ -53,7 +54,7 @@ function Login() {
       setError('')
       await signInWithEmail(email, password)
       // Redirect will be handled by useEffect after auth state updates
-      console.log('Sign in successful, waiting for redirect...')
+      logger.info('Sign in successful, waiting for redirect...')
     } catch (error) {
       const code = error.code || ''
       if (code === 'auth/invalid-credential' || code === 'auth/user-not-found' || code === 'auth/wrong-password') {

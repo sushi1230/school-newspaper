@@ -4,6 +4,7 @@ import VideoUpload from '../components/VideoUpload'
 import StickerManager from '../components/StickerManager'
 import { useAuth } from '../context/AuthContext'
 import { Link } from 'react-router-dom'
+import logger from '../utils/logger'
 
 /**
  * MediaManager - Central hub for managing all media (images, videos, documents, stickers)
@@ -94,7 +95,7 @@ export default function MediaManager() {
           {activeTab === 'videos' && (
             <div style={{ padding: '20px' }}>
               <VideoUpload onUploadComplete={(video) => {
-                console.log('Video uploaded:', video)
+                logger.info('Video uploaded:', video)
                 alert('Video uploaded successfully!')
               }} />
             </div>
