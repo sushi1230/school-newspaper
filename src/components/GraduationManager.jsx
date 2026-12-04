@@ -1,154 +1,190 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { db } from '../api/firebase'
-import { collection, getDocs, writeBatch, doc, query, where } from 'firebase/firestore'
-import { useArticles } from '../hooks/useArticles'
+import { collection, addDoc, getDocs, updateDoc, deleteDoc, doc, getDoc, setDoc, serverTimestamp, orderBy, query } from 'firebase/firestore'
 
-export default function GraduationManager() {
-  const { articles } = useArticles()
-  const [transferring, setTransferring] = useState(false)
-  const [done, setDone] = useState(false)
-  const [stats, setStats] = useState(null)
-  const [selectedCycles, setSelectedCycles] = useState([])
-  const [confirm, setConfirm] = useState(false)
+function GraduationManager() {
+  const [seniors, setSeniors] = useState([])
+  const [gradDate, setGradDate] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState({ name: '', quote: '', plans: '', activities: '', photo: '' })
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+  const [countdown, setCountdown] = useState(null)
 
-  // Get unique cycles
-  const cycles = [...new Set(articles.map(a => a.cycleNumber || 1))].sort((a, b) => a - b)
+  useEffect(() => { loadData() }, [])
 
-  function toggleCycle(c) {
-    setSelectedCycles(prev => prev.includes(c) ? prev.filter(x => x !== c) : [...prev, c])
-  }
-
-  async function handleTransfer() {
-    if (!db || selectedCycles.length === 0) return
-    setTransferring(true)
-    try {
-      const batch = writeBatch(db)
-      let articleCount = 0
-
-      // Archive selected cycle articles
-      for (const cycleNum of selectedCycles) {
-        const cycleArticles = articles.filter(a => (a.cycleNumber || 1) === cycleNum)
-        for (const article of cycleArticles) {
-          batch.update(doc(db, 'articles', article.id), {
-            archived: true,
-            archivedAt: new Date(),
-            archiveCycle: cycleNum,
-          })
-          articleCount++
-        }
-      }
-
-      await batch.commit()
-
-      // Mark staff with 'graduating' flag as alumni
-      const staffSnap = await getDocs(query(collection(db, 'staff'), where('graduating', '==', true)))
-      const staffBatch = writeBatch(db)
-      staffSnap.docs.forEach(d => {
-        staffBatch.update(d.ref, { isAlumni: true, graduating: false, alumniYear: new Date().getFullYear() })
-      })
-      await staffBatch.commit()
-
-      setStats({ articles: articleCount, alumni: staffSnap.size, cycles: selectedCycles })
-      setDone(true)
-      setConfirm(false)
-    } catch (e) {
-      alert('Transfer failed: ' + e.message)
-    } finally {
-      setTransferring(false)
+  useEffect(() => {
+    if (!gradDate) return
+    const target = new Date(gradDate)
+    const now = new Date()
+    const diff = target - now
+    if (diff > 0) {
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24))
+      setCountdown(days)
     }
+  }, [gradDate])
+
+  async function loadData() {
+    setLoading(true)
+    if (!db) { setSeniors([]); setLoading(false); return }
+    try {
+      const snap = await getDocs(query(collection(db, 'seniors'), orderBy('name')))
+      setSeniors(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+      // Load grad settings
+      const settingsSnap = await getDoc(doc(db, 'settings', 'graduation'))
+      if (settingsSnap.exists()) setGradDate(settingsSnap.data().gradDate || '')
+    } catch { setSeniors([]) }
+    setLoading(false)
   }
 
-  if (done) {
-    return (
-      <div style={{ padding: 32, backgroundColor: '#dcfce7', border: '2px solid #86efac', borderRadius: 12, textAlign: 'center' }}>
-        <div style={{ fontSize: 48, marginBottom: 12 }}>🎓</div>
-        <h3 style={{ margin: '0 0 8px', color: '#166534' }}>Graduation Transfer Complete!</h3>
-        <p style={{ margin: '0 0 4px', color: '#166534', fontSize: 14 }}>
-          {stats.articles} articles archived from cycles {stats.cycles.join(', ')}
-        </p>
-        <p style={{ margin: 0, color: '#166534', fontSize: 14 }}>
-          {stats.alumni} staff members moved to alumni status
-        </p>
-        <button onClick={() => { setDone(false); setSelectedCycles([]); setStats(null) }} className="secondary" style={{ marginTop: 16, fontSize: 13 }}>
-          Done
-        </button>
-      </div>
-    )
+  async function saveGradDate() {
+    if (!db) return
+    await setDoc(doc(db, 'settings', 'graduation'), { gradDate }, { merge: true })
+  }
+
+  async function handleCreate(e) {
+    e.preventDefault()
+    if (!form.name.trim()) { setError('Name is required.'); return }
+    setSaving(true); setError(null)
+    try {
+      const data = {
+        name: form.name.trim(),
+        quote: form.quote.trim(),
+        plans: form.plans.trim(),
+        activities: form.activities.trim(),
+        photo: form.photo.trim(),
+        createdAt: serverTimestamp(),
+      }
+      if (db) {
+        const ref = await addDoc(collection(db, 'seniors'), data)
+        setSeniors(prev => [...prev, { id: ref.id, ...data }].sort((a, b) => a.name.localeCompare(b.name)))
+      }
+      setForm({ name: '', quote: '', plans: '', activities: '', photo: '' })
+      setShowForm(false)
+    } catch { setError('Failed to save.') }
+    setSaving(false)
+  }
+
+  async function deleteSenior(id) {
+    if (!db || !window.confirm('Remove this senior spotlight?')) return
+    try {
+      await deleteDoc(doc(db, 'seniors', id))
+      setSeniors(prev => prev.filter(s => s.id !== id))
+    } catch { setError('Failed to delete.') }
   }
 
   return (
-    <div style={{ display: 'grid', gap: 20 }}>
+    <div style={{ display: 'grid', gap: 24 }}>
       <div>
-        <h2 style={{ margin: 0, marginBottom: 4 }}>🎓 Graduation & Archive Transfer</h2>
+        <h3 style={{ margin: '0 0 4px' }}>Graduation Manager</h3>
         <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14 }}>
-          Archive old articles and move graduating staff to alumni status.
+          Manage senior spotlights and graduation coverage.
         </p>
       </div>
 
-      {/* Big Transfer Button Area */}
-      <div style={{ padding: 32, border: '2px dashed var(--border-color)', borderRadius: 12, textAlign: 'center', backgroundColor: 'var(--bg-secondary)' }}>
-        <div style={{ fontSize: 48, marginBottom: 12 }}>🎓</div>
-        <h3 style={{ margin: '0 0 8px' }}>End of Year Transfer</h3>
-        <p style={{ margin: '0 0 20px', color: 'var(--text-secondary)', fontSize: 14, maxWidth: 400, marginLeft: 'auto', marginRight: 'auto' }}>
-          Select which cycles to archive, then transfer everything at once. Graduating staff (marked in Team tab) will move to alumni.
-        </p>
-
-        {/* Cycle picker */}
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 20 }}>
-          {cycles.map(c => (
-            <button
-              key={c}
-              onClick={() => toggleCycle(c)}
-              style={{
-                padding: '6px 16px', borderRadius: 999, fontSize: 13, fontWeight: 600,
-                border: `2px solid ${selectedCycles.includes(c) ? 'var(--accent-color)' : 'var(--border-color)'}`,
-                backgroundColor: selectedCycles.includes(c) ? 'var(--accent-color)' : 'transparent',
-                color: selectedCycles.includes(c) ? 'white' : 'var(--text-primary)',
-                cursor: 'pointer',
-              }}
-            >
-              Cycle {c} ({articles.filter(a => (a.cycleNumber || 1) === c).length} articles)
-            </button>
-          ))}
-          {cycles.length === 0 && <span style={{ color: 'var(--text-secondary)', fontSize: 14 }}>No cycles found</span>}
-        </div>
-
-        {!confirm ? (
-          <button
-            onClick={() => setConfirm(true)}
-            disabled={selectedCycles.length === 0}
-            style={{
-              padding: '14px 36px', fontSize: 16, fontWeight: 700, borderRadius: 8,
-              backgroundColor: selectedCycles.length > 0 ? '#7c3aed' : 'var(--border-color)',
-              color: 'white', border: 'none', cursor: selectedCycles.length > 0 ? 'pointer' : 'default',
-              transition: 'all 0.15s',
-            }}
-          >
-            🎓 Transfer Selected Cycles
-          </button>
-        ) : (
-          <div style={{ display: 'grid', gap: 12, maxWidth: 400, margin: '0 auto' }}>
-            <div style={{ padding: 16, backgroundColor: '#fef9c3', border: '1px solid #fde047', borderRadius: 8, fontSize: 14, color: '#854d0e' }}>
-              ⚠️ This will archive <strong>{articles.filter(a => selectedCycles.includes(a.cycleNumber || 1)).length} articles</strong> from cycles {selectedCycles.join(', ')} and mark graduating staff as alumni. This cannot be undone easily.
+      {/* Countdown */}
+      <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 20, backgroundColor: 'var(--bg-secondary)' }}>
+        <h4 style={{ margin: '0 0 12px' }}>Graduation Countdown</h4>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 200px' }}>
+            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Graduation Date</label>
+            <input
+              type="date"
+              value={gradDate}
+              onChange={e => setGradDate(e.target.value)}
+              style={{ width: '100%', boxSizing: 'border-box' }}
+            />
+          </div>
+          <button className="primary" style={{ fontSize: 13 }} onClick={saveGradDate}>Save Date</button>
+          {countdown !== null && (
+            <div style={{ textAlign: 'center', padding: '8px 20px', backgroundColor: 'var(--accent-color)', color: 'white', borderRadius: 8 }}>
+              <div style={{ fontSize: 28, fontWeight: 700 }}>{countdown}</div>
+              <div style={{ fontSize: 12 }}>days to graduation</div>
             </div>
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'center' }}>
-              <button onClick={() => setConfirm(false)} className="secondary" style={{ fontSize: 13 }}>Cancel</button>
-              <button
-                onClick={handleTransfer}
-                disabled={transferring}
-                style={{ padding: '10px 24px', fontSize: 14, fontWeight: 700, backgroundColor: '#dc2626', color: 'white', border: 'none', borderRadius: 6, cursor: 'pointer' }}
-              >
-                {transferring ? 'Transferring...' : '✅ Yes, Transfer Now'}
-              </button>
+          )}
+        </div>
+      </div>
+
+      {error && (
+        <div style={{ padding: '10px 14px', backgroundColor: 'var(--error-color, #dc2626)', color: 'white', borderRadius: 6, fontSize: 14 }}>
+          {error}
+        </div>
+      )}
+
+      {/* Senior Spotlights */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+        <h4 style={{ margin: 0 }}>Senior Spotlights ({seniors.length})</h4>
+        <button className="primary" onClick={() => setShowForm(s => !s)}>
+          {showForm ? 'Cancel' : '+ Add Senior'}
+        </button>
+      </div>
+
+      {showForm && (
+        <form onSubmit={handleCreate} style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 20, backgroundColor: 'var(--bg-secondary)', display: 'grid', gap: 14 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Name *</label>
+              <input value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} placeholder="Full name" style={{ width: '100%', boxSizing: 'border-box' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Photo URL</label>
+              <input value={form.photo} onChange={e => setForm(f => ({ ...f, photo: e.target.value }))} placeholder="https://…" style={{ width: '100%', boxSizing: 'border-box' }} />
+            </div>
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Senior Quote</label>
+              <input value={form.quote} onChange={e => setForm(f => ({ ...f, quote: e.target.value }))} placeholder="A memorable quote" style={{ width: '100%', boxSizing: 'border-box' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Plans After Graduation</label>
+              <input value={form.plans} onChange={e => setForm(f => ({ ...f, plans: e.target.value }))} placeholder="e.g. Attending OSU" style={{ width: '100%', boxSizing: 'border-box' }} />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 4 }}>Activities & Clubs</label>
+              <input value={form.activities} onChange={e => setForm(f => ({ ...f, activities: e.target.value }))} placeholder="e.g. Soccer, Drama Club" style={{ width: '100%', boxSizing: 'border-box' }} />
             </div>
           </div>
-        )}
-      </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="submit" className="primary" disabled={saving}>{saving ? 'Saving…' : 'Add Senior'}</button>
+            <button type="button" className="secondary" onClick={() => setShowForm(false)}>Cancel</button>
+          </div>
+        </form>
+      )}
 
-      {/* Info about alumni marking */}
-      <div style={{ padding: 16, backgroundColor: 'var(--bg-secondary)', border: '1px solid var(--border-color)', borderRadius: 8, fontSize: 13, color: 'var(--text-secondary)' }}>
-        <strong>How to mark staff as graduating:</strong> Go to the Team tab → edit a staff member → check the "Graduating this year" checkbox. They'll automatically become alumni when you run the transfer.
-      </div>
+      {loading ? (
+        <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: 20 }}>Loading…</p>
+      ) : seniors.length === 0 ? (
+        <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 40, textAlign: 'center', color: 'var(--text-secondary)' }}>
+          No senior spotlights yet. Add one above.
+        </div>
+      ) : (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
+          {seniors.map(senior => (
+            <div key={senior.id} style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16, backgroundColor: 'var(--bg-secondary)' }}>
+              <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', marginBottom: 10 }}>
+                {senior.photo ? (
+                  <img src={senior.photo} alt={senior.name} style={{ width: 48, height: 48, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} onError={e => e.target.style.display = 'none'} />
+                ) : (
+                  <div style={{ width: 48, height: 48, borderRadius: '50%', backgroundColor: 'var(--accent-color)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, fontSize: 18, flexShrink: 0 }}>
+                    {senior.name.charAt(0)}
+                  </div>
+                )}
+                <div>
+                  <strong>{senior.name}</strong>
+                  {senior.plans && <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{senior.plans}</div>}
+                </div>
+              </div>
+              {senior.quote && <p style={{ margin: '0 0 8px', fontStyle: 'italic', fontSize: 13, color: 'var(--text-secondary)' }}>"{senior.quote}"</p>}
+              {senior.activities && <p style={{ margin: '0 0 12px', fontSize: 12, color: 'var(--text-secondary)' }}>{senior.activities}</p>}
+              <button style={{ fontSize: 12, padding: '4px 10px', backgroundColor: 'transparent', border: '1px solid var(--error-color, #dc2626)', color: 'var(--error-color, #dc2626)', borderRadius: 4, cursor: 'pointer' }} onClick={() => deleteSenior(senior.id)}>
+                Remove
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
+
+export default GraduationManager

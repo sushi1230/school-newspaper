@@ -1,5 +1,5 @@
 import { RequireRole, useAuth } from '../context/AuthContext'
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import WriterTools from '../components/WriterTools'
 import SubmitContent from '../components/SubmitContent'
 import GoogleDriveIntegration from '../components/GoogleDriveIntegration'
@@ -8,9 +8,14 @@ import { getGoogleAccessToken, signInWithGoogle } from '../api/firebase/auth'
 import { mockAssignments } from '../mocks'
 import { useArticles } from '../hooks/useArticles'
 import logger from '../utils/logger'
+import { useSettings } from '../context/SettingsContext'
+import { useToast } from '../context/ToastContext'
 
 function WritersDashboard() {
+  useEffect(() => { document.title = "Writer's Dashboard — The Headlight" }, [])
   const { user } = useAuth()
+  const { settings } = useSettings()
+  const { addToast } = useToast()
   const { articles, submitArticle } = useArticles()
   const [activeTab, setActiveTab] = useState('assignments')
   const [googleConnected, setGoogleConnected] = useState(!!getGoogleAccessToken())
@@ -28,15 +33,42 @@ function WritersDashboard() {
     }
   }
 
-  // ── Shared writing doc ──────────────────────────────────────────────────────
-  // To set this up:
-  //   1. Create a Google Doc
-  //   2. File → Share → Publish to web → Publish → copy the link
-  //   3. Replace the URL below with your published link
-  const SHARED_DOC_URL = 'https://docs.google.com/document/d/YOUR_DOC_ID/pub?embedded=true'
-  // ────────────────────────────────────────────────────────────────────────────
-  const [assignments, setAssignments] = useState(mockAssignments)
+  const SHARED_DOC_URL = settings.branding.sharedDocUrl || 'https://docs.google.com/document/d/15LszWz1XxPYknN4zzoJ-ksk0fEeF9Ny4pC8yRP-cKa4/edit'
+  const [localUpdates, setLocalUpdates] = useState({})
   const [creatingDocId, setCreatingDocId] = useState(null)
+
+  // Filter Firestore articles to those written by the current user
+  const userArticles = useMemo(() => {
+    if (!user) return []
+    return articles.filter(a =>
+      a.authorId === user.uid ||
+      a.authorEmail === user.email ||
+      a.writers?.includes(user.email) ||
+      a.writers?.includes(user.displayName)
+    )
+  }, [articles, user])
+
+  // Map to assignment shape, apply local in-session overrides, fall back to mocks
+  const assignments = useMemo(() => {
+    const base = userArticles.length > 0
+      ? userArticles.map(a => ({
+          id: a.id,
+          title: a.title,
+          deadline: a.deadline || a.dueDate || '—',
+          status: a.status === 'Published' ? 'Published'
+                : a.status === 'Submitted' ? 'Submitted'
+                : a.status === 'Revision Requested' ? 'In Progress'
+                : a.status === 'Draft' ? 'Draft'
+                : 'In Progress',
+          wordCount: a.wordCount || 0,
+          priority: a.priority || 'Medium',
+          editor: a.editors?.[0] || '—',
+          description: a.excerpt || '',
+          docUrl: a.driveDocUrl || a.googleDocLink || null
+        }))
+      : mockAssignments
+    return base.map(a => ({ ...a, ...(localUpdates[a.id] || {}) }))
+  }, [userArticles, localUpdates])
   const [docActivity, setDocActivity] = useState({})
   const [loadingActivity, setLoadingActivity] = useState(true)
   const [submitting, setSubmitting] = useState(null)
@@ -50,11 +82,7 @@ function WritersDashboard() {
       const { docId, link } = await googleDocsService.createArticleDoc(assignment.title)
 
       // Update assignment with doc info
-      setAssignments(prev => prev.map(a =>
-        a.id === id
-          ? { ...a, docUrl: link, googleDocId: docId }
-          : a
-      ))
+      setLocalUpdates(prev => ({ ...prev, [id]: { ...prev[id], docUrl: link, googleDocId: docId } }))
 
       // Set up watching for changes
       try {
@@ -95,16 +123,11 @@ function WritersDashboard() {
     setSubmitting(articleId)
     try {
       await submitArticle(articleId, user.email)
-      // Update local state to reflect submission
-      setAssignments(prev => prev.map(a =>
-        a.id === articleId
-          ? { ...a, status: 'Submitted' }
-          : a
-      ))
-      alert('Article submitted successfully! Your editor will be notified.')
+      setLocalUpdates(prev => ({ ...prev, [articleId]: { ...prev[articleId], status: 'Submitted' } }))
+      addToast('Article submitted! Your editor will be notified.', 'success')
     } catch (err) {
       logger.error('Failed to submit article:', err)
-      alert('Failed to submit article. Please try again.')
+      addToast('Failed to submit article. Please try again.', 'error')
     } finally {
       setSubmitting(null)
     }
@@ -484,19 +507,19 @@ function WritersDashboard() {
                 </div>
 
                 <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: 16 }}>
-                  <h3>This Week's Stats</h3>
+                  <h3>My Stats</h3>
                   <div style={{ display: 'grid', gap: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>Articles Submitted:</span>
-                      <strong>2</strong>
+                      <span>Total Articles:</span>
+                      <strong>{assignments.length}</strong>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>Submitted / Published:</span>
+                      <strong>{assignments.filter(a => a.status === 'Submitted' || a.status === 'Published').length}</strong>
                     </div>
                     <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                       <span>Total Word Count:</span>
-                      <strong>1,250</strong>
-                    </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <span>On-Time Rate:</span>
-                      <strong>100%</strong>
+                      <strong>{assignments.reduce((sum, a) => sum + (a.wordCount || 0), 0).toLocaleString()}</strong>
                     </div>
                   </div>
                 </div>
@@ -531,17 +554,19 @@ function WritersDashboard() {
                   The shared doc for all writers. Use this for collaborative notes, drafts, and style guides.
                 </p>
               </div>
-              <a
-                href={SHARED_DOC_URL.replace('pub?embedded=true', 'edit')}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="primary"
-                style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}
-              >
-                Open in Google Docs ↗
-              </a>
+              {SHARED_DOC_URL && (
+                <a
+                  href={SHARED_DOC_URL.replace('pub?embedded=true', 'edit')}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="primary"
+                  style={{ textDecoration: 'none', whiteSpace: 'nowrap' }}
+                >
+                  Open in Google Docs ↗
+                </a>
+              )}
             </div>
-            {SHARED_DOC_URL.includes('YOUR_DOC_ID') ? (
+            {!SHARED_DOC_URL ? (
               <div style={{
                 border: '2px dashed var(--border-color)',
                 borderRadius: 12,
@@ -557,19 +582,20 @@ function WritersDashboard() {
                 </p>
               </div>
             ) : (
-              <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid var(--border-color)', boxShadow: 'var(--shadow-md)' }}>
+              <div style={{ overflow: 'hidden', border: '1px solid var(--border-color)' }}>
+                <div style={{ padding: '8px 16px', backgroundColor: 'var(--off-white)', fontSize: 12, color: 'var(--charcoal-light)', borderBottom: '1px solid var(--border-color)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span>Editing live — all writers see changes in real time.</span>
+                  <span style={{ color: 'var(--forest-medium)', fontWeight: 600 }}>Docs → Tools → Notification settings to get emailed when edits happen</span>
+                </div>
                 <iframe
-                  src={SHARED_DOC_URL}
+                  src={`${SHARED_DOC_URL.replace(/[?&]usp=[^&]*/g, '').replace(/\/edit$/, '')}/edit?embedded=true&rm=minimal`}
                   width="100%"
-                  height="718"
+                  height="720"
                   frameBorder="0"
-                  marginHeight="0"
-                  marginWidth="0"
                   title="Shared Writing Document"
                   style={{ display: 'block' }}
-                >
-                  Loading…
-                </iframe>
+                  allow="clipboard-read; clipboard-write"
+                />
               </div>
             )}
           </div>

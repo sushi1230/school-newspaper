@@ -2,7 +2,7 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(--font-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -10,21 +10,22 @@
 .main-content {
   flex: 1;
   width: 100%;
-  background: var(--pure-white);
+  background: transparent;
 }
 
-/* Hero Section */
+/* Hero Section — NYT-style: full bleed, thin rule below */
 .hero-section {
   max-width: var(--container-primary);
   margin: 0 auto;
-  padding: var(--space-xl) var(--space-lg) 0;
+  padding: var(--space-lg) var(--space-lg) 0;
+  border-bottom: 1px solid var(--light-gray);
 }
 
 /* Layout Container with Sidebar */
 .layout-container {
   max-width: var(--container-primary);
   margin: 0 auto;
-  padding: 0 var(--space-lg) var(--space-xl);
+  padding: var(--space-xl) var(--space-lg) var(--space-xl);
   display: grid;
   grid-template-columns: 1fr 320px;
   gap: var(--space-xl);
@@ -49,40 +50,21 @@
 
 .sidebar-section {
   background: var(--pure-white);
-  padding: var(--space-lg);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-sm);
-  transition: box-shadow var(--transition-base);
+  padding: var(--space-lg) 0;
+  border-top: 3px solid var(--forest-deep);
 }
 
-.sidebar-section:hover {
-  box-shadow: var(--shadow-base);
-}
-
-/* Section Headers - Clean professional style */
+/* Section Headers — NYT-style: rule above, clean type */
 .section-header {
-  font-size: var(--font-size-sm);
-  font-weight: 700;
+  font-size: 0.6875rem;
+  font-weight: 800;
   margin-bottom: var(--space-lg);
-  padding-bottom: var(--space-sm);
-  border-bottom: 1px solid var(--light-gray);
-  color: var(--charcoal);
+  padding-top: 10px;
+  border-top: 3px solid var(--forest-deep);
+  color: var(--forest-deep);
   text-transform: uppercase;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.18em;
   font-family: var(--font-body);
-  position: relative;
-}
-
-.section-header::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  width: 48px;
-  height: 3px;
-  background: var(--forest-deep);
-  border-radius: 999px;
 }
 
 /* Top Stories Grid */
@@ -111,6 +93,7 @@
 
 /* Professional Typography */
 h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
   font-weight: 700;
   line-height: 1.2;
   margin-top: 0;
@@ -133,15 +116,6 @@ h3 {
 p {
   line-height: 1.7;
   margin-bottom: 1em;
-}
-
-/* Professional Links */
-a {
-  transition: color 0.2s ease, opacity 0.2s ease;
-}
-
-a:hover {
-  opacity: 0.8;
 }
 
 /* Button styles managed in Button.css */
@@ -175,13 +149,15 @@ input[type="email"],
 input[type="password"],
 input[type="url"],
 input[type="search"],
+input[type="date"],
+input[type="number"],
 textarea,
 select {
   font-family: inherit;
   font-size: 0.9em;
   padding: 8px 10px;
   border: 1px solid var(--border-color, #d1d5db);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   transition: border-color 0.2s ease;
 }
 
@@ -190,7 +166,7 @@ textarea:focus,
 select:focus {
   outline: none;
   border-color: var(--accent-color);
-  box-shadow: 0 0 0 2px rgba(111, 186, 60, 0.1);
+  box-shadow: 0 0 0 2px rgba(61, 132, 80, 0.15);
 }
 
 /* Professional Tables */
@@ -257,6 +233,14 @@ tr:hover {
 
   .top-stories-grid {
     grid-template-columns: 1fr;
+  }
+
+  /* Make tables horizontally scrollable on mobile */
+  table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
   }
 
   .integrated-content {

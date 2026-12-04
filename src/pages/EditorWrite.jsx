@@ -1,4 +1,5 @@
 import { RequireRole, useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 import { useState, useEffect } from 'react'
 import { useArticles } from '../hooks/useArticles'
 import { useStaff } from '../hooks/useStaff'
@@ -7,7 +8,9 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import logger from '../utils/logger'
 
 function EditorWrite() {
+  useEffect(() => { document.title = 'Write Article — The Headlight' }, [])
   const { user } = useAuth()
+  const { addToast } = useToast()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const articleId = searchParams.get('id')
@@ -46,7 +49,7 @@ function EditorWrite() {
 
   const handleCreateGoogleDoc = async () => {
     if (!title.trim()) {
-      alert('Please enter a title first')
+      addToast('Please enter a title first', 'error')
       return
     }
 
@@ -78,7 +81,7 @@ function EditorWrite() {
       }
     } catch (error) {
       logger.error('Failed to create Google Doc:', error)
-      alert('Failed to create Google Doc. Please try again.')
+      addToast('Failed to create Google Doc. Please try again.', 'error')
     } finally {
       setCreatingDoc(false)
     }
@@ -86,7 +89,7 @@ function EditorWrite() {
 
   const handleSave = async () => {
     if (!title.trim()) {
-      alert('Please enter a title')
+      addToast('Please enter a title', 'error')
       return
     }
 
@@ -109,14 +112,14 @@ function EditorWrite() {
       if (articleId) {
         await updateArticle(articleId, articleData)
       } else {
-        const newArticle = await createArticle(articleData)
+        const { article: newArticle } = await createArticle(articleData)
         navigate(`/editor/write?id=${newArticle.id}`, { replace: true })
       }
 
       setLastSaved(new Date())
     } catch (error) {
       logger.error('Failed to save article:', error)
-      alert('Failed to save article. Please try again.')
+      addToast('Failed to save article. Please try again.', 'error')
     } finally {
       setSaving(false)
     }
@@ -124,23 +127,23 @@ function EditorWrite() {
 
   const handleSyncFromDoc = async () => {
     if (!googleDocId) {
-      alert('No Google Doc linked to this article')
+      addToast('No Google Doc linked to this article', 'error')
       return
     }
 
     if (!articleId) {
-      alert('Please save the article first before syncing from Google Docs')
+      addToast('Please save the article first before syncing from Google Docs', 'error')
       return
     }
 
     setSaving(true)
     try {
       await googleDocsService.syncDocToArticle(googleDocId, articleId)
-      alert('Content synced from Google Doc!')
+      addToast('Content synced from Google Doc!', 'success')
       setLastSaved(new Date())
     } catch (error) {
       logger.error('Failed to sync from Google Doc:', error)
-      alert('Failed to sync content. Please try again.')
+      addToast('Failed to sync content. Please try again.', 'error')
     } finally {
       setSaving(false)
     }

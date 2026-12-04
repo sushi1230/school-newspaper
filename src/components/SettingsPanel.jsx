@@ -120,6 +120,12 @@ function SettingsPanel() {
             <label>Favicon URL</label>
             <input type="url" value={settings.branding.faviconUrl} onChange={(e) => update('branding.faviconUrl', e.target.value)} className="form-control" placeholder="https://example.com/favicon.ico" />
           </div>
+
+          <div className="form-group">
+            <label>Shared Writing Doc URL</label>
+            <input type="url" value={settings.branding.sharedDocUrl || ''} onChange={(e) => update('branding.sharedDocUrl', e.target.value)} className="form-control" placeholder="https://docs.google.com/document/d/.../pub?embedded=true" />
+            <p className="help-text">Paste a published Google Doc embed link to show it in the Writer Dashboard</p>
+          </div>
         </div>
 
         {/* Modules Section */}

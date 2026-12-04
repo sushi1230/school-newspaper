@@ -2,6 +2,7 @@ import DOMPurify from 'dompurify'
 import PropTypes from 'prop-types'
 import VideoEmbed from './VideoEmbed'
 import { DocumentViewer } from './DocumentAttachment'
+import { formatDate } from '../utils/timestamp'
 
 /**
  * ArticleContent - Render article content with embedded media support
@@ -111,30 +112,22 @@ export function ArticleMetadata({ article }) {
       )}
 
       {/* Author(s) */}
-      {article.author && (
+      {(article.writers?.length > 0 || article.authors?.length > 0 || article.author) && (
         <span>
-          <strong>By:</strong> {article.author}
-        </span>
-      )}
-      {article.authors && article.authors.length > 0 && (
-        <span>
-          <strong>By:</strong> {article.authors.join(', ')}
+          <strong>By:</strong> {
+            (article.writers?.length > 0 ? article.writers : article.authors?.length > 0 ? article.authors : [article.author]).join(', ')
+          }
         </span>
       )}
 
       {/* Date */}
-      {article.date && (
+      {(article.date || article.publishedAt) && (
         <span>
-          {article.date}
+          {article.date || formatDate(article.publishedAt)}
         </span>
       )}
 
       {/* Additional Credits */}
-      {article.writers && article.writers.length > 0 && (
-        <span>
-          <strong>Writers:</strong> {article.writers.join(', ')}
-        </span>
-      )}
       {article.editors && article.editors.length > 0 && (
         <span>
           <strong>Editors:</strong> {article.editors.join(', ')}

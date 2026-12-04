@@ -1,16 +1,21 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { searchArticles, trackSearch } from '../lib/services/searchService'
 import ArticleCard from '../components/ArticleCard'
 import { SearchResultsSkeleton } from '../components/LoadingSkeleton'
 import logger from '../utils/logger'
 
 function SearchPage() {
-  const [query, setQuery] = useState('')
+  const [searchParams] = useSearchParams()
+  const [query, setQuery] = useState(() => searchParams.get('q') || '')
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
   const [hasSearched, setHasSearched] = useState(false)
   const [category, setCategory] = useState('')
+
+  useEffect(() => {
+    document.title = 'Search — The Headlight'
+  }, [])
 
   const performSearch = useCallback(async (searchTerm) => {
     if (!searchTerm || searchTerm.trim().length < 2) {
@@ -57,11 +62,14 @@ function SearchPage() {
         {/* Search Box */}
         <div style={{ marginBottom: '30px' }}>
           <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+            <label htmlFor="article-search" style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>Search articles</label>
             <input
+              id="article-search"
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search for articles..."
+              aria-label="Search articles"
               style={{
                 flex: 1,
                 minWidth: '300px',
@@ -74,7 +82,10 @@ function SearchPage() {
               onFocus={(e) => e.target.style.borderColor = 'var(--accent-color)'}
               onBlur={(e) => e.target.style.borderColor = 'var(--border-color)'}
             />
+            <label htmlFor="category-filter" style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', whiteSpace: 'nowrap', border: 0 }}>Filter by category</label>
             <select
+              id="category-filter"
+              aria-label="Filter by category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
               style={{
@@ -92,6 +103,8 @@ function SearchPage() {
               <option value="Arts & Culture">Arts & Culture</option>
               <option value="Student Life">Student Life</option>
               <option value="Student Profiles">Student Profiles</option>
+              <option value="Opinion">Opinion</option>
+              <option value="Features">Features</option>
             </select>
           </div>
         </div>

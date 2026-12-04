@@ -6,7 +6,7 @@
   z-index: 1000;
   max-width: 500px;
   width: calc(100% - 40px);
-  background: linear-gradient(135deg, var(--accent-color, #6fba3c) 0%, #4a7c2c 100%);
+  background: var(--forest-deep);
   color: white;
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);

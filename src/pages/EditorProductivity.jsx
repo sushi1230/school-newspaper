@@ -1,22 +1,45 @@
 import { RequireRole } from '../context/AuthContext'
 import { Link } from 'react-router-dom'
-
-const stats = [
-  { label: 'Articles Submitted', value: 12, color: 'var(--primary-color)' },
-  { label: 'Articles Published', value: 8, color: 'var(--success-color)' },
-  { label: 'Under Review', value: 3, color: 'var(--warning-color)' },
-  { label: 'On-Time Rate', value: '95%', color: 'var(--text-secondary)' }
-]
-
-const recentActivity = [
-  { title: 'Student Council Initiatives', status: 'Published', date: '2025-01-28', author: 'Emma Rodriguez' },
-  { title: 'Science Fair Winners', status: 'Under Review', date: '2025-01-26', author: 'David Kim' },
-  { title: 'Basketball Finals Preview', status: 'In Progress', date: '2025-01-24', author: 'Maria Santos' },
-  { title: 'Winter Break Recap', status: 'Published', date: '2025-01-22', author: 'Sarah Johnson' },
-  { title: 'Arts Festival Coverage', status: 'Draft', date: '2025-01-20', author: 'Alex Thompson' }
-]
+import { useMemo, useEffect } from 'react'
+import { useArticles } from '../hooks/useArticles'
+import { formatDate } from '../utils/timestamp'
 
 function EditorProductivity() {
+  useEffect(() => { document.title = 'Productivity — The Headlight' }, [])
+  const { articles } = useArticles()
+
+  const stats = useMemo(() => {
+    const published = articles.filter(a => (a.status || '').toLowerCase() === 'published').length
+    const underReview = articles.filter(a => (a.status || '').toLowerCase() === 'submitted').length
+    const drafts = articles.filter(a => (a.status || '').toLowerCase() === 'draft').length
+    return [
+      { label: 'Total Articles', value: articles.length, color: 'var(--primary-color)' },
+      { label: 'Published', value: published, color: 'var(--success-color)' },
+      { label: 'Under Review', value: underReview, color: 'var(--warning-color)' },
+      { label: 'Drafts', value: drafts, color: 'var(--text-secondary)' }
+    ]
+  }, [articles])
+
+  const totalWords = useMemo(() =>
+    articles.reduce((sum, a) => sum + (a.wordCount || 0), 0)
+  , [articles])
+
+  const recentActivity = useMemo(() =>
+    [...articles]
+      .sort((a, b) => {
+        const ta = (a.updatedAt?.seconds || a.publishedAt?.seconds || 0)
+        const tb = (b.updatedAt?.seconds || b.publishedAt?.seconds || 0)
+        return tb - ta
+      })
+      .slice(0, 5)
+      .map(a => ({
+        title: a.title,
+        status: a.status || 'Draft',
+        date: a.date || formatDate(a.updatedAt || a.publishedAt),
+        author: (a.writers || a.authors || []).join(', ') || '—'
+      }))
+  , [articles])
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'Published': return 'var(--success-color)'
@@ -64,9 +87,9 @@ function EditorProductivity() {
           <h3 style={{ margin: 0, marginBottom: 12 }}>Weekly Word Count Goal</h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <div style={{ flex: 1, height: 16, backgroundColor: 'var(--border-color)', borderRadius: 8, overflow: 'hidden' }}>
-              <div style={{ width: '78%', height: '100%', backgroundColor: 'var(--accent-color)', borderRadius: 8 }}></div>
+              <div style={{ width: `${Math.min(100, Math.round((totalWords / 5000) * 100))}%`, height: '100%', backgroundColor: 'var(--accent-color)', borderRadius: 8 }}></div>
             </div>
-            <span style={{ fontSize: 14, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>3,900 / 5,000 words</span>
+            <span style={{ fontSize: 14, color: 'var(--text-secondary)', whiteSpace: 'nowrap' }}>{totalWords.toLocaleString()} / 5,000 words</span>
           </div>
         </div>
 

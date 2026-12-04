@@ -1,10 +1,10 @@
 import './Header.css'
-import { useState, useMemo } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useSettings } from '../context/SettingsContext'
-import { articles, featuredArticle } from '../mocks'
-import { Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import MobileNav from './MobileNav'
+import { searchArticles } from '../lib/services/searchService'
 
 function Header() {
   const { settings } = useSettings()
@@ -12,19 +12,34 @@ function Header() {
   const [q, setQ] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const allArticles = useMemo(() => [featuredArticle, ...articles], [])
-  const results = useMemo(() => {
-    const term = q.trim().toLowerCase()
-    if (!term) return []
-    return allArticles.filter(a =>
-      a.title.toLowerCase().includes(term) ||
-      (a.excerpt || '').toLowerCase().includes(term) ||
-      (a.category || '').toLowerCase().includes(term)
-    ).slice(0, 5)
-  }, [q, allArticles])
+  const [results, setResults] = useState([])
+  const debounceRef = useRef(null)
+
+  useEffect(() => {
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    if (!q.trim() || q.trim().length < 2) {
+      setResults([])
+      return
+    }
+    debounceRef.current = setTimeout(async () => {
+      try {
+        const found = await searchArticles(q.trim())
+        setResults(found.slice(0, 5))
+      } catch {
+        setResults([])
+      }
+    }, 250)
+    return () => clearTimeout(debounceRef.current)
+  }, [q])
+
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 
   return (
     <header className="header">
+      <div className="header-datebar">
+        <span>{today}</span>
+        <span>Ida B. Wells-Barnett High School · Portland, OR</span>
+      </div>
       <div className="header-main">
         {settings.branding.logoUrl ? (
           <img src={settings.branding.logoUrl} alt="logo" style={{ maxHeight: 80 }} />
@@ -33,7 +48,7 @@ function Header() {
         )}
         <p className="newspaper-tagline">{settings.branding.tagline}</p>
       </div>
-      <nav className="navigation">
+      <nav className="navigation" aria-label="Main navigation">
         <button
           className="hamburger-button"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -46,26 +61,29 @@ function Header() {
         </button>
 
         <ul>
-          <li><Link to="/">Home</Link></li>
-          <li><Link to="/news">News</Link></li>
-          <li><Link to="/patton-pages">Patton Pages</Link></li>
-          <li><Link to="/features">Features</Link></li>
-          <li><Link to="/arts-entertainment">Arts & Entertainment</Link></li>
-          <li><Link to="/podcast">Podcast</Link></li>
-          <li><Link to="/student-art">Student Art</Link></li>
-          <li><Link to="/about">About The Headlight</Link></li>
-          <li><Link to="/staff">Staff Page</Link></li>
+          <li><NavLink to="/" end>Home</NavLink></li>
+          <li><NavLink to="/news">News</NavLink></li>
+          <li><NavLink to="/patton-pages">Patton Pages</NavLink></li>
+          <li><NavLink to="/features">Features</NavLink></li>
+          <li><NavLink to="/arts-entertainment">Arts & Entertainment</NavLink></li>
+          <li><NavLink to="/podcast">Podcast</NavLink></li>
+          <li><NavLink to="/student-art">Student Art</NavLink></li>
+          <li><NavLink to="/about">About The Headlight</NavLink></li>
+          <li><NavLink to="/staff">Staff Page</NavLink></li>
+          <li><NavLink to="/saved">Saved</NavLink></li>
+          {(role === 'writer' || role === 'editor' || role === 'admin') && (
+            <li><NavLink to="/writer">Writer Dashboard</NavLink></li>
+          )}
           {(role === 'editor' || role === 'admin') && (
             <>
-              <li><Link to="/editor">Editor Dashboard</Link></li>
-              <li><Link to="/writer">Writer Dashboard</Link></li>
-              <li><Link to="/editor/write">Write</Link></li>
-              <li><Link to="/google-docs">📝 Google Docs</Link></li>
-              <li><Link to="/editor/productivity">Productivity</Link></li>
+              <li><NavLink to="/editor">Editor Dashboard</NavLink></li>
+              <li><NavLink to="/editor/write">Write</NavLink></li>
+              <li><NavLink to="/google-docs">📝 Google Docs</NavLink></li>
+              <li><NavLink to="/editor/productivity">Productivity</NavLink></li>
             </>
           )}
           {role === 'admin' && (
-            <li><Link to="/admin">Admin</Link></li>
+            <li><NavLink to="/admin">Admin</NavLink></li>
           )}
         </ul>
 
@@ -120,7 +138,7 @@ function Header() {
                     </Link>
                   ))}
                   <Link
-                    to="/search"
+                    to={`/search?q=${encodeURIComponent(q.trim())}`}
                     className="search-result-more"
                     onClick={() => setSearchOpen(false)}
                   >

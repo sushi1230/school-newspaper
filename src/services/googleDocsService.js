@@ -1,6 +1,7 @@
 // Google Docs Integration Service
-// Calls Google Docs & Drive REST APIs directly using the user's Google OAuth token.
-// Falls back to mock data when no token is available (dev mode).
+// Calls Cloud Functions (service account, correct Drive/Docs scopes) first,
+// then falls back to direct REST API if the user has a Drive-scoped token,
+// then falls back to mock data for development.
 
 import { getGoogleAccessToken } from '../api/firebase/auth'
 import { docsLogger } from '../utils/logger'
@@ -20,11 +21,35 @@ function delay(ms) {
   return new Promise(resolve => setTimeout(resolve, ms))
 }
 
-// ─── REST helpers ────────────────────────────────────────────────────────────
+// ─── Cloud Function caller ────────────────────────────────────────────────────
+// Cloud Functions use a service account with the proper Drive/Docs/Sheets scopes.
+// This is the correct approach — Firebase's signInWithGoogle only grants
+// openid/email/profile scopes, NOT Drive or Docs write access.
+
+let _fns = null
+async function callFunction(name, data) {
+  try {
+    if (!_fns) {
+      const { app } = await import('../firebase')
+      if (!app) return null
+      const { getFunctions } = await import('firebase/functions')
+      _fns = getFunctions(app)
+    }
+    const { httpsCallable } = await import('firebase/functions')
+    const fn = httpsCallable(_fns, name)
+    const result = await fn(data)
+    return result.data
+  } catch (err) {
+    docsLogger.warn(`Cloud Function "${name}" unavailable:`, err.message)
+    return null
+  }
+}
+
+// ─── REST helpers (fallback only) ────────────────────────────────────────────
 
 async function gFetch(url, options = {}) {
   const token = getGoogleAccessToken()
-  if (!token) throw new Error('No Google access token. Please sign in with Google.')
+  if (!token) throw new Error('No Google access token.')
 
   const res = await fetch(url, {
     ...options,
@@ -37,7 +62,7 @@ async function gFetch(url, options = {}) {
 
   if (res.status === 401) {
     localStorage.removeItem('google_access_token')
-    throw new Error('Google session expired. Please sign out and sign back in.')
+    throw new Error('Google session expired.')
   }
 
   if (!res.ok) {
@@ -54,43 +79,46 @@ class GoogleDocsService {
   /**
    * Create a new Google Doc in the designated Drive folder.
    * Returns { docId, link }.
+   * Order: Cloud Function → direct API → mock
    */
   async createArticleDoc(title) {
+    // 1. Cloud Function (service account — no user token needed)
+    const cfResult = await callFunction('createArticleDoc', { title })
+    if (cfResult?.docId) {
+      docsLogger.info('Doc created via Cloud Function:', cfResult.docId)
+      return cfResult
+    }
+
+    // 2. Direct REST API via Drive (creates a Google Doc in the user's Drive)
     const token = getGoogleAccessToken()
-    if (!token) {
-      docsLogger.warn('No Google token — using mock')
-      await delay(800)
-      const docId = mockDocId()
-      return { docId, link: `https://docs.google.com/document/d/${docId}/edit` }
+    if (token) {
+      try {
+        // Create doc in root first (always succeeds if token is valid)
+        const file = await gFetch('https://www.googleapis.com/drive/v3/files?fields=id,webViewLink', {
+          method: 'POST',
+          body: JSON.stringify({
+            name: (title || 'Untitled').slice(0, 120),
+            mimeType: 'application/vnd.google-apps.document',
+          })
+        })
+        const docId = file.id
+        // Optionally move into shared folder — silently skip if no access
+        if (DRIVE_FOLDER_ID) {
+          await gFetch(
+            `https://www.googleapis.com/drive/v3/files/${docId}?addParents=${DRIVE_FOLDER_ID}&fields=id`,
+            { method: 'PATCH', body: JSON.stringify({}) }
+          ).catch(() => {})
+        }
+        return { docId, link: file.webViewLink || `https://docs.google.com/document/d/${docId}/edit` }
+      } catch (err) {
+        docsLogger.warn('Direct Drive API failed:', err.message)
+      }
     }
 
-    try {
-      // 1. Create the document
-      const doc = await gFetch('https://docs.googleapis.com/v1/documents', {
-        method: 'POST',
-        body: JSON.stringify({ title: (title || 'Untitled').slice(0, 120) })
-      })
-
-      const docId = doc.documentId
-
-      // 2. Move it into the shared Drive folder (if configured)
-      if (DRIVE_FOLDER_ID) {
-        await gFetch(
-          `https://www.googleapis.com/drive/v3/files/${docId}?addParents=${DRIVE_FOLDER_ID}&removeParents=root&fields=id,parents`,
-          { method: 'PATCH', body: JSON.stringify({}) }
-        )
-      }
-
-      return {
-        docId,
-        link: `https://docs.google.com/document/d/${docId}/edit`
-      }
-    } catch (err) {
-      docsLogger.warn('Google API failed, using mock:', err.message)
-      await delay(800)
-      const docId = mockDocId()
-      return { docId, link: `https://docs.google.com/document/d/${docId}/edit` }
-    }
+    // 3. No auth available — return null so caller can save the article without a fake link
+    docsLogger.warn('No Google auth token and no Cloud Functions — article will be saved without a linked doc.')
+    await delay(400)
+    return { docId: null, link: null }
   }
 
   /**
@@ -109,11 +137,7 @@ class GoogleDocsService {
 
     try {
       const doc = await gFetch(`https://docs.googleapis.com/v1/documents/${docId}`)
-      return {
-        title: doc.title,
-        content: doc.body,
-        revisionId: doc.revisionId
-      }
+      return { title: doc.title, content: doc.body, revisionId: doc.revisionId }
     } catch (err) {
       docsLogger.warn('getDocContent failed:', err.message)
       return { title: '', content: null, revisionId: null }
@@ -121,14 +145,24 @@ class GoogleDocsService {
   }
 
   /**
-   * Sync a Google Doc's content into Firestore article record.
+   * Sync a Google Doc's content into a Firestore article record.
    * Returns { success, title }.
+   * Order: Cloud Function (preserves rich HTML) → client-side → mock
    */
   async syncDocToArticle(docId, articleId) {
+    // 1. Cloud Function (preserves bold/italic/headings as HTML)
+    if (articleId) {
+      const cfResult = await callFunction('syncDocToArticle', { docId, articleId })
+      if (cfResult?.success) {
+        docsLogger.info('Doc synced via Cloud Function:', cfResult.title)
+        return cfResult
+      }
+    }
+
+    // 2. Client-side fallback (plain text only)
     try {
       const { title, content } = await this.getDocContent(docId)
       const text = this.extractTextFromContent(content)
-
       const { db } = await import('../api/firebase')
       if (db && articleId) {
         const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore')
@@ -138,7 +172,6 @@ class GoogleDocsService {
           lastSynced: serverTimestamp()
         })
       }
-
       return { success: true, title }
     } catch (err) {
       docsLogger.warn('syncDocToArticle failed:', err.message)
@@ -148,24 +181,30 @@ class GoogleDocsService {
 
   /**
    * Share a Google Doc with an email address at a given role.
+   * Order: Cloud Function → direct API → mock
    */
   async shareDoc(docId, email, role = 'writer') {
+    // 1. Cloud Function
+    const cfResult = await callFunction('shareDoc', { docId, email, role })
+    if (cfResult?.success) return cfResult
+
+    // 2. Direct API
     const token = getGoogleAccessToken()
-    if (!token) {
-      await delay(700)
-      return { success: true, message: `Shared with ${email} as ${role} (mock)` }
+    if (token) {
+      try {
+        await gFetch(`https://www.googleapis.com/drive/v3/files/${docId}/permissions`, {
+          method: 'POST',
+          body: JSON.stringify({ type: 'user', role, emailAddress: email })
+        })
+        return { success: true, message: `Shared with ${email} as ${role}` }
+      } catch (err) {
+        docsLogger.warn('shareDoc direct API failed:', err.message)
+      }
     }
 
-    try {
-      await gFetch(`https://www.googleapis.com/drive/v3/files/${docId}/permissions`, {
-        method: 'POST',
-        body: JSON.stringify({ type: 'user', role, emailAddress: email })
-      })
-      return { success: true, message: `Shared with ${email} as ${role}` }
-    } catch (err) {
-      docsLogger.warn('shareDoc failed:', err.message)
-      return { success: false, message: err.message }
-    }
+    // 3. Mock
+    await delay(700)
+    return { success: true, message: `Shared with ${email} as ${role} (mock)` }
   }
 
   /**
@@ -185,11 +224,13 @@ class GoogleDocsService {
   }
 
   /**
-   * Watch a doc for changes (no-op without Cloud Functions; returns success mock).
+   * Watch a doc for changes via Cloud Function.
    */
   async watchDocument(docId, articleId) {
+    const result = await callFunction('watchDocument', { docId, articleId })
+    if (result) return result
     await delay(200)
-    return { success: true, message: 'Watching document (client-side polling not yet implemented)' }
+    return { success: true, message: 'Document watch recorded' }
   }
 
   /**

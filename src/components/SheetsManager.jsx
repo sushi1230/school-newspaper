@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { useArticles } from '../hooks/useArticles'
 import googleSheetsService from '../services/googleSheetsService'
 import logger from '../utils/logger'
+import { useToast } from '../context/ToastContext'
 
 function SheetsManager() {
   const { articles, loading: articlesLoading } = useArticles()
+  const { addToast } = useToast()
   const [spreadsheetInfo, setSpreadsheetInfo] = useState(null)
   const [syncing, setSyncing] = useState(false)
   const [initializing, setInitializing] = useState(false)
@@ -16,13 +18,13 @@ function SheetsManager() {
       setSpreadsheetInfo(info)
     } catch (error) {
       logger.error('Failed to get spreadsheet info:', error)
-      alert('Failed to get spreadsheet info')
+      addToast('Failed to get spreadsheet info', 'error')
     }
   }
 
   const handleBulkSync = async () => {
     if (!articles.length) {
-      alert('No articles to sync')
+      addToast('No articles to sync', 'error')
       return
     }
 
@@ -34,10 +36,10 @@ function SheetsManager() {
     try {
       await googleSheetsService.syncAllArticlesToSheet(articles)
       setLastSync(new Date())
-      alert(`Successfully synced ${articles.length} articles!`)
+      addToast(`Successfully synced ${articles.length} articles!`, 'success')
     } catch (error) {
       logger.error('Failed to bulk sync:', error)
-      alert('Failed to sync articles. Check console for details.')
+      addToast('Failed to sync articles. Check console for details.', 'error')
     } finally {
       setSyncing(false)
     }
@@ -252,12 +254,12 @@ function SheetsManager() {
         border: '2px solid #ffc107',
         borderRadius: 8
       }}>
-        <h3 style={{ marginBottom: 16, display: 'flex', alignItems: 'center', gap: 8 }}>
-          ⚙️ Setup Instructions (For Production)
+        <h3 style={{ marginBottom: 16 }}>
+          Setup Instructions
         </h3>
 
-        <div style={{ fontSize: 14, color: '#666', marginBottom: 16 }}>
-          To enable Google Sheets sync in production, configure these environment variables:
+        <div style={{ fontSize: 14, color: '#666', marginBottom: 12 }}>
+          To enable live Google Sheets sync, add these to your <code>.env</code> file:
         </div>
 
         <pre style={{
@@ -269,14 +271,13 @@ function SheetsManager() {
           fontSize: 13,
           fontFamily: 'monospace'
         }}>
-{`firebase functions:config:set \\
-  google.client_email="your-service-account@project.iam.gserviceaccount.com" \\
-  google.private_key="-----BEGIN PRIVATE KEY-----..." \\
-  articles.spreadsheet_id="your-spreadsheet-id"`}
+{`VITE_GOOGLE_API_KEY=your_api_key
+VITE_GOOGLE_CLIENT_ID=your_client_id.apps.googleusercontent.com
+VITE_GOOGLE_ASSIGNMENTS_SHEET_ID=your_spreadsheet_id`}
         </pre>
 
         <div style={{ fontSize: 14, color: '#666', marginTop: 12 }}>
-          <strong>Note:</strong> Currently running in mock mode for local development.
+          Then sign in with Google to grant Sheets access. See <code>.env.example</code> for full setup instructions.
         </div>
       </div>
     </div>

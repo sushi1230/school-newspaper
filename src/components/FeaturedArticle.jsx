@@ -3,15 +3,16 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import PropTypes from 'prop-types'
 import { useSettings } from '../context/SettingsContext'
+import { formatDate } from '../utils/timestamp'
 
 function FeaturedArticle({ articles }) {
   const navigate = useNavigate()
   const { settings } = useSettings()
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [isTransitioning, setIsTransitioning] = useState(false)
   const [isPaused, setIsPaused] = useState(false)
 
-  const currentArticle = articles[currentIndex]
+  const safeIndex = currentIndex >= articles.length ? 0 : currentIndex
+  const currentArticle = articles[safeIndex]
   const showVideo = Boolean(currentArticle?.videoClip)
 
   // Get rotation settings with defaults
@@ -19,11 +20,7 @@ function FeaturedArticle({ articles }) {
   const rotationInterval = settings?.featuredArticle?.rotationInterval ?? 12000
 
   const goTo = (index) => {
-    setIsTransitioning(true)
-    setTimeout(() => {
-      setCurrentIndex(index)
-      setIsTransitioning(false)
-    }, 400)
+    setCurrentIndex(index)
   }
 
   const handlePrev = (e) => {
@@ -48,11 +45,7 @@ function FeaturedArticle({ articles }) {
   useEffect(() => {
     if (articles.length > 1 && autoRotate && !isPaused) {
       const timer = setInterval(() => {
-        setIsTransitioning(true)
-        setTimeout(() => {
-          setCurrentIndex((prev) => (prev + 1) % articles.length)
-          setIsTransitioning(false)
-        }, 400)
+        setCurrentIndex((prev) => (prev + 1) % articles.length)
       }, rotationInterval)
       return () => clearInterval(timer)
     }
@@ -60,7 +53,7 @@ function FeaturedArticle({ articles }) {
 
   return (
     <section
-      className={`featured-article ${isTransitioning ? 'transitioning' : ''}`}
+      className="featured-article"
       role="region"
       aria-label="Featured article"
       onMouseEnter={handleMouseEnter}
@@ -80,7 +73,7 @@ function FeaturedArticle({ articles }) {
             aria-label={`${currentArticle.title} intro clip`}
           />
         ) : (
-          <img src={currentArticle.image} alt={currentArticle.title} className="featured-image-current" />
+          <img key={safeIndex} src={currentArticle.image} alt={currentArticle.title} className="featured-image-current" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.style.opacity = '0' }} />
         )}
       </div>
 
@@ -100,13 +93,13 @@ function FeaturedArticle({ articles }) {
             {articles.map((_, i) => (
               <button
                 key={i}
-                className={`dot ${i === currentIndex ? 'active' : ''}`}
+                className={`dot ${i === safeIndex ? 'active' : ''}`}
                 onClick={(e) => { e.stopPropagation(); goTo(i) }}
                 aria-label={`Article ${i + 1}`}
-                aria-selected={i === currentIndex}
+                aria-selected={i === safeIndex}
                 role="tab"
               >
-                {autoRotate && !isPaused && i === currentIndex && (
+                {autoRotate && !isPaused && i === safeIndex && (
                   <span
                     className="dot-progress"
                     style={{ animationDuration: `${rotationInterval}ms` }}
@@ -118,7 +111,7 @@ function FeaturedArticle({ articles }) {
         </>
       )}
 
-      <div className="featured-content">
+      <div key={safeIndex} className="featured-content">
         <span className="category-tag">{currentArticle.category}</span>
         <h2 className="featured-title">{currentArticle.title}</h2>
         <p className="featured-excerpt">{currentArticle.excerpt}</p>
@@ -133,9 +126,9 @@ function FeaturedArticle({ articles }) {
               return parts.join(' • ')
             })()}
           </span>
-          <span className="date">{currentArticle.date}</span>
+          <span className="date">{currentArticle.date || formatDate(currentArticle.publishedAt)}</span>
         </div>
-        <button className="read-more" onClick={() => navigate(`/article/${currentArticle.id}`)}>
+        <button className="read-more" onClick={() => navigate(`/article/${currentArticle.id}`)} aria-label={`Read full article: ${currentArticle.title}`}>
           Read Full Article
         </button>
       </div>

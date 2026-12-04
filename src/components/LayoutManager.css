@@ -323,7 +323,7 @@
 }
 
 .preview-component.hero {
-  background: linear-gradient(135deg, #fef3c7 0%, #fed7aa 100%);
+  background: var(--off-white);
   padding: 60px 20px;
   font-size: 1.2em;
 }

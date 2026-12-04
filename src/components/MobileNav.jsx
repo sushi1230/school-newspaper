@@ -1,11 +1,13 @@
 import './MobileNav.css'
-import { useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 
 function MobileNav({ isOpen, onClose, role }) {
   const location = useLocation()
+  const navigate = useNavigate()
   const { user, signOut } = useAuth()
+  const [mobileQuery, setMobileQuery] = useState('')
 
   // Close menu when route changes
   useEffect(() => {
@@ -51,6 +53,7 @@ function MobileNav({ isOpen, onClose, role }) {
         aria-modal="true"
       >
         <div className="mobile-nav-header">
+          <span className="mobile-nav-brand">The Headlight</span>
           <button
             className="mobile-nav-close"
             onClick={onClose}
@@ -70,6 +73,15 @@ function MobileNav({ isOpen, onClose, role }) {
           <input
             id="mobile-search"
             type="search"
+            value={mobileQuery}
+            onChange={(e) => setMobileQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && mobileQuery.trim()) {
+                navigate(`/search?q=${encodeURIComponent(mobileQuery.trim())}`)
+                setMobileQuery('')
+                onClose()
+              }
+            }}
             placeholder="Search articles..."
             style={{
               width: '100%',
@@ -83,28 +95,35 @@ function MobileNav({ isOpen, onClose, role }) {
         </div>
 
         <ul className="mobile-nav-links">
-          <li><Link to="/">Home</Link></li>
-          <li><Link to="/news">News</Link></li>
-          <li><Link to="/patton-pages">Patton Pages</Link></li>
-          <li><Link to="/features">Features</Link></li>
-          <li><Link to="/arts-entertainment">Arts & Entertainment</Link></li>
-          <li><Link to="/podcast">Podcast</Link></li>
-          <li><Link to="/student-art">Student Art</Link></li>
-          <li><Link to="/about">About The Headlight</Link></li>
-          <li><Link to="/staff">Staff Page</Link></li>
+          <li><NavLink to="/" end>Home</NavLink></li>
+          <li><NavLink to="/news">News</NavLink></li>
+          <li><NavLink to="/patton-pages">Patton Pages</NavLink></li>
+          <li><NavLink to="/features">Features</NavLink></li>
+          <li><NavLink to="/arts-entertainment">Arts & Entertainment</NavLink></li>
+          <li><NavLink to="/podcast">Podcast</NavLink></li>
+          <li><NavLink to="/student-art">Student Art</NavLink></li>
+          <li><NavLink to="/about">About The Headlight</NavLink></li>
+          <li><NavLink to="/staff">Staff Page</NavLink></li>
+          <li><NavLink to="/saved">Saved</NavLink></li>
 
-          {(role === 'editor' || role === 'admin') && (
+          {(role === 'writer' || role === 'editor' || role === 'admin') && (
             <>
               <li className="mobile-nav-divider"></li>
-              <li><Link to="/editor">Editor Dashboard</Link></li>
-              <li><Link to="/writer">Writer Dashboard</Link></li>
-              <li><Link to="/editor/write">Write</Link></li>
-              <li><Link to="/editor/productivity">Productivity</Link></li>
+              <li><NavLink to="/writer">Writer Dashboard</NavLink></li>
+              <li><NavLink to="/writer/google-docs">Google Docs</NavLink></li>
+            </>
+          )}
+          {(role === 'editor' || role === 'admin') && (
+            <>
+              <li><NavLink to="/editor">Editor Dashboard</NavLink></li>
+              <li><NavLink to="/editor/write">Write</NavLink></li>
+              <li><NavLink to="/editor/productivity">Productivity</NavLink></li>
+              <li><NavLink to="/editor/google-docs">Google Docs</NavLink></li>
             </>
           )}
 
           {role === 'admin' && (
-            <li><Link to="/admin">Admin</Link></li>
+            <li><NavLink to="/admin">Admin</NavLink></li>
           )}
 
           <li className="mobile-nav-divider"></li>
@@ -128,7 +147,7 @@ function MobileNav({ isOpen, onClose, role }) {
               </button>
             </li>
           ) : (
-            <li><Link to="/login">Sign In</Link></li>
+            <li><NavLink to="/login">Sign In</NavLink></li>
           )}
         </ul>
       </nav>

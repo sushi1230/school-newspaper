@@ -18,6 +18,7 @@ const defaultSettings = {
     logoUrl: '',
     faviconUrl: '',
     tagline: 'Your Voice. Your Stories. Your School.',
+    sharedDocUrl: '',
   },
   modules: {
     showDonation: true,

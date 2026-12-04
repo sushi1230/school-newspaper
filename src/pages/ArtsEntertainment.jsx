@@ -1,8 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { articles } from '../mocks'
+import { articles as mockArticles } from '../mocks'
+import { useArticles } from '../hooks/useArticles'
+import { formatDate } from '../utils/timestamp'
 
 function ArtsEntertainment() {
+  const { articles: liveArticles } = useArticles('published')
+  const articles = liveArticles.length > 0 ? liveArticles : mockArticles
   const [activeFilter, setActiveFilter] = useState('all')
 
   useEffect(() => {
@@ -17,7 +21,16 @@ function ArtsEntertainment() {
       article.title.toLowerCase().includes('music') ||
       article.title.toLowerCase().includes('theatre') ||
       article.title.toLowerCase().includes('art')
-    ), [])
+    ), [articles])
+
+  const filteredArts = useMemo(() =>
+    activeFilter === 'all'
+      ? artsArticles
+      : artsArticles.filter(a =>
+          a.title.toLowerCase().includes(activeFilter) ||
+          (a.category || '').toLowerCase().includes(activeFilter)
+        )
+  , [artsArticles, activeFilter])
 
   const filters = [
     { key: 'all', label: 'All' },
@@ -50,8 +63,13 @@ function ArtsEntertainment() {
         </div>
       </div>
 
+        {filteredArts.length === 0 && (
+          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: 'var(--space-xl)' }}>
+            No articles in this category yet.
+          </p>
+        )}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 24 }}>
-          {artsArticles.map(article => (
+          {filteredArts.map(article => (
             <article key={article.id} style={{ 
               backgroundColor: 'var(--bg-secondary)',
               borderRadius: 12,
@@ -75,8 +93,8 @@ function ArtsEntertainment() {
                   {article.excerpt}
                 </p>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--text-secondary)' }}>
-                  <span>By {(article.authors || []).join(', ')}</span>
-                  <span>{article.date}</span>
+                  <span>By {(article.writers || article.authors || []).join(', ')}</span>
+                  <span>{article.date || formatDate(article.publishedAt)}</span>
                 </div>
               </div>
             </article>

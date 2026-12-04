@@ -1,8 +1,12 @@
 import { useState, useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { articles } from '../mocks'
+import { articles as mockArticles } from '../mocks'
+import { useArticles } from '../hooks/useArticles'
+import { formatDate } from '../utils/timestamp'
 
 function Features() {
+  const { articles: liveArticles } = useArticles('published')
+  const articles = liveArticles.length > 0 ? liveArticles : mockArticles
   const [activeFilter, setActiveFilter] = useState('all')
 
   useEffect(() => {
@@ -16,7 +20,7 @@ function Features() {
       article.category === 'Opinion' ||
       article.title.toLowerCase().includes('investigation') ||
       article.title.toLowerCase().includes('spotlight')
-    ), [])
+    ), [articles])
 
   const filters = [
     { key: 'all', label: 'All Features' },
@@ -90,9 +94,9 @@ function Features() {
                   {filteredArticles[0].excerpt}
                 </p>
                 <div style={{ display: 'flex', gap: 16, fontSize: 14, color: 'var(--text-secondary)' }}>
-                  <span>By {(filteredArticles[0].authors || []).join(', ')}</span>
+                  <span>By {(filteredArticles[0].writers || filteredArticles[0].authors || []).join(', ')}</span>
                   <span>•</span>
-                  <span>{filteredArticles[0].date}</span>
+                  <span>{filteredArticles[0].date || formatDate(filteredArticles[0].publishedAt)}</span>
                 </div>
               </div>
               {filteredArticles[0].image && (
@@ -149,8 +153,8 @@ function Features() {
                       {article.excerpt}
                     </p>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, color: 'var(--text-secondary)' }}>
-                      <span>By {(article.authors || []).join(', ')}</span>
-                      <span>{article.date}</span>
+                      <span>By {(article.writers || article.authors || []).join(', ')}</span>
+                      <span>{article.date || formatDate(article.publishedAt)}</span>
                     </div>
                   </div>
                 </article>

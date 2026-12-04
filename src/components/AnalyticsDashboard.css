@@ -51,7 +51,7 @@
 }
 
 .metric-card.highlight {
-  background: linear-gradient(135deg, var(--accent-color) 0%, #a01829 100%);
+  background: var(--forest-deep);
   color: white;
   border: none;
 }
@@ -196,7 +196,7 @@
 
 .chart-bar {
   width: 100%;
-  background: linear-gradient(to top, var(--accent-color), #ff6b6b);
+  background: var(--accent-color);
   border-radius: 4px 4px 0 0;
   transition: all 0.3s ease;
   cursor: pointer;
@@ -205,7 +205,7 @@
 }
 
 .chart-bar:hover {
-  background: linear-gradient(to top, #a01829, #ff5252);
+  background: var(--forest-deep);
   transform: scaleY(1.05);
 }
 

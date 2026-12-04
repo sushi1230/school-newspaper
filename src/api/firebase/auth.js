@@ -1,29 +1,20 @@
 /**
- * Firebase Authentication API
- * Handles all authentication operations
- * Falls back to mock auth when Firebase is not configured
- * Demo accounts (e.g. admin@theheadlight.edu) always use mock auth so they
- * work regardless of whether real Firebase credentials are set up.
+ * Authentication — Supabase backend, same public API as before.
+ * Mock auth is preserved for dev / demo accounts.
  */
 
-import { signInWithPopup, signInWithEmailAndPassword as firebaseSignInWithEmailAndPassword, createUserWithEmailAndPassword as firebaseCreateUserWithEmailAndPassword, signOut, onAuthStateChanged as firebaseOnAuthStateChanged, GoogleAuthProvider } from 'firebase/auth'
-import { auth, googleProvider, isConfigured } from './config'
+import { supabase, isSupabaseConfigured } from '../../lib/supabase'
 import * as mockAuth from './mockAuth'
 import { authLogger } from '../../utils/logger'
 
-// Use mock auth when Firebase is not configured
-const useMockAuth = !isConfigured || !auth
+const FORCE_MOCK_AUTH = import.meta.env.VITE_FORCE_MOCK_AUTH === 'true'
+export const useMockAuth = !isSupabaseConfigured || FORCE_MOCK_AUTH
 
-if (useMockAuth) {
-  authLogger.info('Using mock authentication (Firebase not configured)')
-}
-
-// Demo accounts that always use mock auth, even when Firebase is configured
+// Demo accounts that always use mock auth (school pps.net accounts blocked from OAuth)
 const DEMO_EMAILS = new Set([
   'admin@theheadlight.edu',
   'editor@theheadlight.edu',
   'writer@theheadlight.edu',
-  // Real Editor Accounts
   'ldevlin4804@student.pps.net',
   'eblaine9994@student.pps.net',
   'mmalempati0016@student.pps.net',
@@ -43,134 +34,152 @@ const DEMO_EMAILS = new Set([
   'wfagan5911@student.pps.net',
 ])
 
-/**
- * Sign in with Google popup
- * @returns {Promise<UserCredential>}
- */
+function normalizeSupabaseUser(user) {
+  return {
+    uid: user.id,
+    email: user.email,
+    displayName: user.user_metadata?.full_name || user.user_metadata?.name || user.email,
+    photoURL: user.user_metadata?.avatar_url || null,
+    emailVerified: user.email_confirmed_at != null,
+  }
+}
+
 export const signInWithGoogle = async () => {
   if (useMockAuth) {
     return mockAuth.signInWithGoogle()
   }
-  const result = await signInWithPopup(auth, googleProvider)
-  const credential = GoogleAuthProvider.credentialFromResult(result)
-  if (credential?.accessToken) {
-    localStorage.setItem('google_access_token', credential.accessToken)
-  }
-  return result
+  const { error, data } = await supabase.auth.signInWithOAuth({
+    provider: 'google',
+    options: {
+      redirectTo: window.location.origin,
+      scopes: 'openid email profile https://www.googleapis.com/auth/drive https://www.googleapis.com/auth/documents',
+      queryParams: { access_type: 'offline', prompt: 'consent' },
+    },
+  })
+  if (error) throw error
+  return data
 }
 
 export const getGoogleAccessToken = () => {
   return localStorage.getItem('google_access_token')
 }
 
-/**
- * Sign in with email and password.
- * Demo accounts always route to mock auth so they work in any environment.
- * @param {string} email - User email
- * @param {string} password - User password
- * @returns {Promise<UserCredential>}
- */
-export const signInWithEmailAndPassword = (email, password) => {
+export const signInWithEmailAndPassword = async (email, password) => {
   if (useMockAuth || DEMO_EMAILS.has(email)) {
     return mockAuth.signInWithEmailAndPassword(email, password)
   }
-  return firebaseSignInWithEmailAndPassword(auth, email, password)
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+  if (error) throw error
+  return { user: normalizeSupabaseUser(data.user) }
 }
 
-/**
- * Create a new user with email and password
- * @param {string} email
- * @param {string} password
- * @returns {Promise<UserCredential>}
- */
-export const createUserWithEmailAndPassword = (email, password) => {
+export const createUserWithEmailAndPassword = async (email, password) => {
   if (useMockAuth) {
     return mockAuth.createUserWithEmailAndPassword(email, password)
   }
-  return firebaseCreateUserWithEmailAndPassword(auth, email, password)
+  const { data, error } = await supabase.auth.signUp({ email, password })
+  if (error) throw error
+  return { user: normalizeSupabaseUser(data.user) }
 }
 
-/**
- * Sign out current user — clears both Firebase and any active demo session.
- * @returns {Promise<void>}
- */
 export const signOutUser = async () => {
-  if (useMockAuth) {
-    return mockAuth.signOutUser()
-  }
-  // Always clear demo session too
   await mockAuth.signOutUser()
-  return signOut(auth)
+  if (!useMockAuth) {
+    const { error } = await supabase.auth.signOut()
+    if (error) authLogger.error('Supabase sign out error', error)
+  }
 }
 
-/**
- * Listen to auth state changes.
- * When Firebase is configured this bridges both Firebase auth and mock auth
- * so demo accounts work alongside real Google sign-in.
- * @param {Function} callback - Called with user object on auth state change
- * @returns {Function} Unsubscribe function
- */
 export const onAuthStateChanged = (callback) => {
   if (useMockAuth) {
     return mockAuth.onAuthStateChanged(callback)
   }
 
-  // Bridge Firebase real auth + mock auth (for demo accounts)
-  const unsubFirebase = firebaseOnAuthStateChanged(auth, (firebaseUser) => {
-    if (firebaseUser) {
-      // Real Firebase user takes priority
-      callback(firebaseUser)
+  // Fire immediately with current session
+  supabase.auth.getSession().then(({ data: { session } }) => {
+    if (session?.user) {
+      if (session.provider_token) {
+        localStorage.setItem('google_access_token', session.provider_token)
+      }
+      callback(normalizeSupabaseUser(session.user))
     } else if (!mockAuth.auth.currentUser) {
-      // No Firebase user and no demo session → signed out
       callback(null)
     }
-    // Otherwise a demo sign-in is active; the mock listener below handles it
   })
 
-  const unsubMock = mockAuth.onAuthStateChanged((mockUser) => {
-    // Only propagate mock auth changes when Firebase has no real user
-    if (!auth.currentUser) {
-      callback(mockUser)
+  // Subscribe to future changes
+  const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    if (session?.user) {
+      // Store Google access token for Drive/Docs API calls
+      if (session.provider_token) {
+        localStorage.setItem('google_access_token', session.provider_token)
+      }
+      callback(normalizeSupabaseUser(session.user))
+    } else if (!mockAuth.auth.currentUser) {
+      callback(null)
     }
+  })
+
+  // Also bridge mock auth (demo accounts)
+  const unsubMock = mockAuth.onAuthStateChanged(async (mockUser) => {
+    const { data: { session } } = await supabase.auth.getSession()
+    if (!session) callback(mockUser)
   })
 
   return () => {
-    unsubFirebase()
+    subscription.unsubscribe()
     unsubMock()
   }
 }
 
-/**
- * Get current user
- * @returns {User|null}
- */
+export const sendPasswordResetEmail = async (email) => {
+  if (useMockAuth || DEMO_EMAILS.has(email)) {
+    return mockAuth.sendPasswordResetEmail(email)
+  }
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}/login`,
+  })
+  if (error) throw error
+}
+
+export const sendMagicLink = async (email) => {
+  if (useMockAuth || import.meta.env.DEV) {
+    return mockAuth.sendMagicLink(email)
+  }
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { emailRedirectTo: `${window.location.origin}/login` },
+  })
+  if (error) throw error
+}
+
+export const isMagicLinkCallback = () => {
+  if (useMockAuth || import.meta.env.DEV) {
+    return new URLSearchParams(window.location.search).has('mockMagicLink')
+  }
+  // Supabase appends #access_token to the URL after magic-link click
+  return window.location.hash.includes('access_token')
+}
+
+export const completeMagicLinkSignIn = async (email) => {
+  if (useMockAuth || import.meta.env.DEV) {
+    return mockAuth.completeMagicLinkSignIn(email)
+  }
+  // Supabase handles the token automatically via onAuthStateChange
+  return Promise.resolve()
+}
+
 export const getCurrentUser = () => {
-  if (useMockAuth) {
-    return mockAuth.getCurrentUser()
-  }
-  return auth.currentUser || mockAuth.auth.currentUser || null
+  if (useMockAuth) return mockAuth.getCurrentUser()
+  if (mockAuth.auth.currentUser) return mockAuth.auth.currentUser
+  // Synchronous check — may be null before session loads
+  return null
 }
 
-/**
- * Check if user is authenticated
- * @returns {boolean}
- */
-export const isAuthenticated = () => {
-  return Boolean(getCurrentUser())
-}
+export const isAuthenticated = () => Boolean(getCurrentUser())
 
-/**
- * Get user role (only works with mock auth)
- * @returns {string} User role
- */
 export const getUserRole = () => {
-  if (useMockAuth) {
-    return mockAuth.getUserRole()
-  }
-  // Check for active demo session
-  if (mockAuth.auth.currentUser) {
-    return mockAuth.getUserRole()
-  }
-  // For real Firebase, role must be fetched from Firestore
+  if (useMockAuth) return mockAuth.getUserRole()
+  if (mockAuth.auth.currentUser) return mockAuth.getUserRole()
   return null
 }

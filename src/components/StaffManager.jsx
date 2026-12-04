@@ -7,6 +7,7 @@ function StaffManager() {
   const [saving, setSaving] = useState(false)
   const [expandedMemberId, setExpandedMemberId] = useState(null)
   const [editingMemberId, setEditingMemberId] = useState(null)
+  const [editDraft, setEditDraft] = useState({})
 
   async function handleAddMember(e) {
     e.preventDefault()
@@ -233,27 +234,47 @@ function StaffManager() {
                       <div style={{ display: 'grid', gap: 8 }}>
                         <input
                           placeholder="Name"
-                          defaultValue={member.name}
-                          onChange={(e) => updateStaffMember(member.id, { name: e.target.value })}
+                          value={editDraft.name ?? member.name}
+                          onChange={(e) => setEditDraft(d => ({ ...d, name: e.target.value }))}
                         />
                         <input
                           type="email"
                           placeholder="Email"
-                          defaultValue={member.email || ''}
-                          onChange={(e) => updateStaffMember(member.id, { email: e.target.value })}
+                          value={editDraft.email ?? member.email ?? ''}
+                          onChange={(e) => setEditDraft(d => ({ ...d, email: e.target.value }))}
                         />
                         <textarea
                           placeholder="Bio"
-                          defaultValue={member.bio || ''}
-                          onChange={(e) => updateStaffMember(member.id, { bio: e.target.value })}
+                          value={editDraft.bio ?? member.bio ?? ''}
+                          onChange={(e) => setEditDraft(d => ({ ...d, bio: e.target.value }))}
                           style={{ width: '100%', minHeight: 60, padding: 8, borderRadius: 4, border: '1px solid var(--border-color)' }}
                         />
                         <div style={{ display: 'flex', gap: 8 }}>
-                          <button onClick={() => setEditingMemberId(null)} className="secondary">Done</button>
+                          <button
+                            onClick={async () => {
+                              if (Object.keys(editDraft).length > 0) {
+                                await updateStaffMember(member.id, editDraft)
+                              }
+                              setEditingMemberId(null)
+                              setEditDraft({})
+                            }}
+                            className="secondary"
+                          >
+                            Save
+                          </button>
+                          <button
+                            onClick={() => { setEditingMemberId(null); setEditDraft({}) }}
+                            className="secondary"
+                          >
+                            Cancel
+                          </button>
                         </div>
                       </div>
                     ) : (
-                      <button onClick={() => setEditingMemberId(member.id)} className="secondary">
+                      <button
+                        onClick={() => { setEditingMemberId(member.id); setEditDraft({}) }}
+                        className="secondary"
+                      >
                         Edit Details
                       </button>
                     )}

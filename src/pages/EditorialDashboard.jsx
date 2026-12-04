@@ -1,4 +1,5 @@
 import { RequireRole, useAuth } from '../context/AuthContext'
+import { useToast } from '../context/ToastContext'
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { articles } from '../mocks'
@@ -12,7 +13,9 @@ import { formatDate } from '../utils/timestamp'
 import logger from '../utils/logger'
 
 function EditorialDashboard() {
+  useEffect(() => { document.title = 'Editorial Dashboard — The Headlight' }, [])
   const { user } = useAuth()
+  const { addToast } = useToast()
   const { articles: firestoreArticles, approveArticle, rejectArticle, setStatus } = useArticles()
   const [activeTab, setActiveTab] = useState('articles')
   const [submissions, setSubmissions] = useState([])
@@ -47,10 +50,10 @@ function EditorialDashboard() {
     try {
       await approveArticle(submissionId, user.email)
       // Update is handled by Firestore real-time listener
-      alert('Article approved and published! Writer has been notified.')
+      addToast('Article approved and published! Writer has been notified.', 'success')
     } catch (err) {
       logger.error('Failed to approve article:', err)
-      alert('Failed to approve article. Please try again.')
+      addToast('Failed to approve article. Please try again.', 'error')
     } finally {
       setProcessing(null)
     }
@@ -64,10 +67,10 @@ function EditorialDashboard() {
       await rejectArticle(submissionId, user.email, rejectionReason)
       setShowRejectDialog(null)
       setRejectionReason('')
-      alert('Article sent back for revisions. Writer has been notified.')
+      addToast('Article sent back for revisions. Writer has been notified.', 'success')
     } catch (err) {
       logger.error('Failed to reject article:', err)
-      alert('Failed to reject article. Please try again.')
+      addToast('Failed to reject article. Please try again.', 'error')
     } finally {
       setProcessing(null)
     }
@@ -177,7 +180,7 @@ function EditorialDashboard() {
                             fontSize: 12,
                             fontWeight: 'bold'
                           }}>
-                            {submission.status.replace('_', ' ').toUpperCase()}
+                            {(submission.status || 'Draft').replace('_', ' ').toUpperCase()}
                           </span>
                           <span style={{ fontSize: 14 }}>
                             {submission.wordCount} words
@@ -254,7 +257,7 @@ function EditorialDashboard() {
                         {article.title}
                       </Link>
                       <p style={{ margin: 0, fontSize: 14, color: 'var(--text-secondary)' }}>
-                        {article.category} • Published {article.date || article.publishedDate}
+                        {article.category} • Published {article.date || article.publishedDate || formatDate(article.publishedAt)}
                       </p>
                     </div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

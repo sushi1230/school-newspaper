@@ -1,8 +1,13 @@
 import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { articles } from '../mocks'
+import { articles as mockArticles } from '../mocks'
+import { useArticles } from '../hooks/useArticles'
+import { formatDate } from '../utils/timestamp'
 
 function PattonPages() {
+  const { articles: liveArticles } = useArticles('published')
+  const articles = liveArticles.length > 0 ? liveArticles : mockArticles
+
   useEffect(() => {
     document.title = 'Patton Pages — The Headlight'
   }, [])
@@ -13,7 +18,7 @@ function PattonPages() {
       article.category === 'Student Life' ||
       article.category === 'Student Profiles' ||
       article.title.toLowerCase().includes('patton')
-    ), [])
+    ), [articles])
 
   return (
     <main className="main-content">
@@ -53,9 +58,9 @@ function PattonPages() {
                     {pattonArticles[0].excerpt}
                   </p>
                   <div style={{ display: 'flex', gap: 12, fontSize: 'var(--font-size-xs)', color: 'var(--charcoal-light)', flexWrap: 'wrap' }}>
-                    {pattonArticles[0].authors?.length > 0 && <span>By {pattonArticles[0].authors.join(', ')}</span>}
+                    {(pattonArticles[0].writers || pattonArticles[0].authors || []).length > 0 && <span>By {(pattonArticles[0].writers || pattonArticles[0].authors).join(', ')}</span>}
                     <span>•</span>
-                    <span>{pattonArticles[0].date}</span>
+                    <span>{pattonArticles[0].date || formatDate(pattonArticles[0].publishedAt)}</span>
                     <span>•</span>
                     <span>{pattonArticles[0].category}</span>
                   </div>
@@ -94,8 +99,8 @@ function PattonPages() {
                         {article.excerpt}
                       </p>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 'var(--font-size-xs)', color: 'var(--charcoal-light)' }}>
-                        {article.authors?.length > 0 && <span>By {article.authors.join(', ')}</span>}
-                        <span>{article.date}</span>
+                        {(article.writers || article.authors || []).length > 0 && <span>By {(article.writers || article.authors).join(', ')}</span>}
+                        <span>{article.date || formatDate(article.publishedAt)}</span>
                       </div>
                     </div>
                   </article>
@@ -110,34 +115,7 @@ function PattonPages() {
             )}
           </section>
 
-          {/* Photo Gallery Placeholder */}
-          <section style={{ marginTop: 'var(--space-md)' }}>
-            <h2 style={{ marginBottom: 'var(--space-sm)', borderBottom: '2px solid var(--forest-deep)', paddingBottom: 'var(--space-sm)' }}>Photo Gallery</h2>
-            <p style={{ color: 'var(--charcoal-light)', marginBottom: 'var(--space-md)', fontSize: 'var(--font-size-sm)' }}>
-              Behind-the-scenes moments and student highlights.
-            </p>
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
-              gap: 12,
-            }}>
-              {[1, 2, 3, 4, 5, 6].map(i => (
-                <div key={i} style={{
-                  aspectRatio: '1',
-                  backgroundColor: 'var(--light-gray)',
-                  border: '1px solid var(--border-color)',
-                  borderRadius: 4,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: 'var(--charcoal-light)',
-                  fontSize: 'var(--font-size-sm)'
-                }}>
-                  Photo {i}
-                </div>
-              ))}
-            </div>
-          </section>
+          {/* Photo Gallery — shown when photos are available */}
         </div>
       </div>
     </main>

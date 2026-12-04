@@ -155,6 +155,24 @@
 .share-twitter:hover { background: #1da1f2; border-color: #1da1f2; }
 .share-facebook:hover { background: #1877f2; border-color: #1877f2; }
 
+.share-bookmark.bookmarked {
+  background: var(--forest-deep);
+  color: white;
+  border-color: var(--forest-deep);
+}
+
+.author-link {
+  color: var(--forest-rich);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.author-link:hover {
+  color: var(--forest-deep);
+  text-decoration: underline;
+}
+
 /* Not found */
 .article-not-found {
   text-align: center;
@@ -264,4 +282,72 @@
     flex-direction: column;
     align-items: flex-start;
   }
+}
+
+/* ── Print styles ───────────────────────────────────────────────────────── */
+@media print {
+  /* Hide site chrome */
+  .header, .navigation, .footer, .mobile-nav-overlay, .mobile-nav-drawer,
+  .article-back-link, .article-share, .related-articles,
+  .comments-section, .article-interactions, .news-ticker,
+  .pwa-install-banner { display: none !important; }
+
+  body { background: white; color: black; font-size: 12pt; }
+
+  .article-page {
+    max-width: 100%;
+    padding: 0;
+    margin: 0;
+  }
+
+  /* Print masthead */
+  .article-page::before {
+    content: 'The Headlight — ibwheadlight-79342.web.app';
+    display: block;
+    font-family: Georgia, serif;
+    font-size: 10pt;
+    color: #666;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 6pt;
+    margin-bottom: 16pt;
+  }
+
+  .article-page-title {
+    font-size: 22pt;
+    color: black;
+    line-height: 1.2;
+  }
+
+  .article-category-tag {
+    background: none;
+    color: black;
+    border: 1px solid black;
+    font-size: 9pt;
+  }
+
+  .article-meta-row {
+    color: #444;
+    font-size: 10pt;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 8pt;
+    margin-bottom: 12pt;
+  }
+
+  .article-hero-image img {
+    max-height: 260pt;
+    width: 100%;
+    object-fit: cover;
+  }
+
+  .article-body {
+    font-size: 11pt;
+    line-height: 1.7;
+    color: black;
+  }
+
+  .article-body p::first-letter { float: none; font-size: inherit; }
+
+  a { color: black; text-decoration: none; }
+
+  @page { margin: 1.5cm 2cm; }
 }

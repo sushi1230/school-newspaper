@@ -184,6 +184,7 @@ const DEMO_CREDENTIALS = {
   'admin@theheadlight.edu': 'admin123',
   'editor@theheadlight.edu': 'editor123',
   'writer@theheadlight.edu': 'writer123',
+  'student@school.edu': 'student123',
   // Real Editor Passwords
   'ldevlin4804@student.pps.net': 'Headlight2024!',
   'eblaine9994@student.pps.net': 'NewsDesk2024!',
@@ -326,13 +327,82 @@ export const signInWithEmailAndPassword = (email, password) => {
 
 export const createUserWithEmailAndPassword = (email, password) => {
   authLogger.debug('Initiating mock email/password sign-up', { email })
-  // For mock auth, just sign in - all accounts are pre-created
-  return mockAuth.signInWithEmailAndPassword(email, password)
+  // If it's a known demo account, sign in normally
+  if (DEMO_CREDENTIALS[email] !== undefined) {
+    return mockAuth.signInWithEmailAndPassword(email, password)
+  }
+  // For unknown emails, create a temporary reader account in memory
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const newUser = {
+        uid: `mock-${Date.now()}`,
+        email,
+        displayName: email.split('@')[0],
+        photoURL: null,
+        emailVerified: false,
+        role: 'reader',
+      }
+      mockAuth.currentUser = newUser
+      localStorage.setItem('mockAuthUser', JSON.stringify(newUser))
+      localStorage.setItem('school-newspaper-role', 'reader')
+      mockAuth.listeners.forEach(cb => cb(newUser))
+      authLogger.info('Mock sign-up: created reader account', { email })
+      resolve({ user: newUser, credential: null, operationType: 'signIn' })
+    }, 800)
+  })
 }
 
 export const signOutUser = () => {
   authLogger.debug('Initiating mock sign out')
   return mockAuth.signOut()
+}
+
+export const sendPasswordResetEmail = (email) => {
+  authLogger.debug('Mock password reset email sent', { email })
+  return new Promise(resolve => setTimeout(resolve, 600))
+}
+
+export const sendMagicLink = (email) => {
+  authLogger.debug('Mock magic link send', { email })
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      localStorage.setItem('mockMagicLinkEmail', email)
+      resolve()
+    }, 600)
+  })
+}
+
+export const completeMagicLinkSignIn = (email) => {
+  authLogger.debug('Mock magic link sign in', { email })
+  return new Promise((resolve, reject) => {
+    setTimeout(() => {
+      const pendingEmail = email || localStorage.getItem('mockMagicLinkEmail')
+      if (!pendingEmail) {
+        const error = new Error('No pending magic link session')
+        error.code = 'auth/invalid-action-code'
+        reject(error)
+        return
+      }
+      let user = MOCK_USERS[pendingEmail]
+      if (!user) {
+        user = {
+          uid: `mock-${Date.now()}`,
+          email: pendingEmail,
+          displayName: pendingEmail.split('@')[0],
+          photoURL: null,
+          emailVerified: true,
+          role: 'reader',
+        }
+      }
+      mockAuth.currentUser = user
+      localStorage.setItem('mockAuthUser', JSON.stringify(user))
+      localStorage.setItem('school-newspaper-role', user.role)
+      localStorage.removeItem('mockMagicLinkEmail')
+      mockAuth.listeners.forEach(cb => cb(user))
+      authLogger.info('Mock magic link sign in successful', { email: pendingEmail, role: user.role })
+      resolve({ user, credential: null, operationType: 'signIn' })
+    }, 400)
+  })
 }
 
 export const onAuthStateChanged = (callback) => {

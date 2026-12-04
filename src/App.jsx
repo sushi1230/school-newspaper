@@ -1,23 +1,27 @@
 import './App.css'
-import { lazy, Suspense, useEffect, useState, useCallback } from 'react'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import Header from './components/Header'
 import FeaturedArticle from './components/FeaturedArticle'
 import ArticleGrid from './components/ArticleGrid'
 import ArticleCard from './components/ArticleCard'
 import Footer from './components/Footer'
 import Poll from './components/Poll'
-import DonationBox from './components/DonationBox'
-import TipLine from './components/TipLine'
-import Sticker from './components/Sticker'
 import PopularStories from './components/PopularStories'
+import NewsTicker from './components/NewsTicker'
+import DonationBox from './components/DonationBox'
+import LiveArticleGrid from './components/LiveArticleGrid'
 import { featuredArticle as featuredArticleMock, articles as articlesMock } from './mocks'
+import { useArticles } from './hooks/useArticles'
 import { SettingsProvider, useSettings } from './context/SettingsContext'
 import { AuthProvider } from './context/AuthContext'
 import { NotificationProvider } from './context/NotificationContext'
+import { ToastProvider } from './context/ToastContext'
 import ErrorBoundary from './ErrorBoundary'
 import { ContentSkeleton } from './components/LoadingSkeleton'
 import logger from './utils/logger'
+import { useSiteSettings } from './hooks/useSiteSettings'
+import PWAInstallBanner from './components/PWAInstallBanner'
 
 // Lazy-loaded pages
 const ArticlePage = lazy(() => import('./pages/ArticlePage'))
@@ -38,12 +42,20 @@ const WritersDashboard = lazy(() => import('./pages/WritersDashboard'))
 const AdminPanel = lazy(() => import('./pages/AdminPanel'))
 const MediaManager = lazy(() => import('./pages/MediaManager'))
 const StaticPage = lazy(() => import('./pages/StaticPage'))
+const NotFoundPage = lazy(() => import('./pages/NotFoundPage'))
 const StudentArt = lazy(() => import('./pages/StudentArt'))
+const TipLine = lazy(() => import('./pages/TipLine'))
+const SavedPage = lazy(() => import('./pages/SavedPage'))
+const AuthorPage = lazy(() => import('./pages/AuthorPage'))
 const GoogleDriveIntegration = lazy(() => import('./components/GoogleDriveIntegration'))
-const GoogleDocsPage = lazy(() => import('./pages/GoogleDocsPage'))
 
-function HomePage({ featuredArticle: initialFeaturedArticle, articles }) {
+function HomePage() {
   const { settings } = useSettings()
+  const { articles: liveArticles, loading } = useArticles('published')
+
+  // Use live articles once loaded, fall back to mock data during load or when Firebase is unavailable
+  const articles = liveArticles.length > 0 ? liveArticles : articlesMock
+  const featuredArticle = liveArticles.length > 0 ? liveArticles[0] : featuredArticleMock
 
   useEffect(() => {
     document.title = 'The Headlight — Home'
@@ -51,8 +63,8 @@ function HomePage({ featuredArticle: initialFeaturedArticle, articles }) {
     meta.setAttribute('content', 'Latest stories and updates from The Headlight student newspaper.')
   }, [])
 
-  // Pool of 5 featured articles for rotation
-  const featuredArticles = [initialFeaturedArticle, ...articles.slice(0, 4)]
+  // Pool of up to 5 featured articles for rotation
+  const featuredArticles = articles.slice(0, 5).filter(Boolean)
 
   // Split articles into sections for magazine layout
   const topStories = articles.slice(0, 3)
@@ -63,7 +75,7 @@ function HomePage({ featuredArticle: initialFeaturedArticle, articles }) {
     <main className="main-content">
       {/* Hero/Featured Section */}
       <div className="hero-section">
-        <FeaturedArticle articles={featuredArticles} />
+        <FeaturedArticle articles={featuredArticles.length > 0 ? featuredArticles : [featuredArticle]} />
       </div>
 
       {/* Main Layout with Sidebar */}
@@ -111,23 +123,52 @@ function HomePage({ featuredArticle: initialFeaturedArticle, articles }) {
               <PopularStories />
             </section>
           )}
+
+          <section className="sidebar-section">
+            <DonationBox />
+          </section>
         </aside>
       </div>
     </main>
   )
 }
 
-function App() {
-  const featuredArticle = featuredArticleMock
-  const articles = articlesMock
+function AppShell({ children }) {
+  const siteSettings = useSiteSettings()
 
+  return (
+    <div className="App" style={{ position: 'relative' }}>
+      <PWAInstallBanner />
+      {siteSettings.announcement && (
+        <div style={{
+          backgroundColor: 'var(--accent-color)',
+          color: 'white',
+          padding: '8px 16px',
+          textAlign: 'center',
+          fontSize: 14,
+          fontWeight: 500,
+          lineHeight: 1.4,
+        }}>
+          {siteSettings.announcement}
+        </div>
+      )}
+      <ErrorBoundary>
+        <Header />
+        {siteSettings.showTicker && <NewsTicker />}
+      </ErrorBoundary>
+      {children}
+    </div>
+  )
+}
+
+function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
       <NotificationProvider>
       <SettingsProvider>
-        <div className="App" style={{ position: 'relative' }}>
-          <Header />
+        <ToastProvider>
+        <AppShell>
           <ErrorBoundary>
             <Suspense fallback={
               <div className="main-content" style={{ padding: 'var(--space-xl)' }}>
@@ -135,7 +176,7 @@ function App() {
               </div>
             }>
               <Routes>
-              <Route path="/" element={<HomePage featuredArticle={featuredArticle} articles={articles} />} />
+              <Route path="/" element={<HomePage />} />
               <Route path="/article/:id" element={<ArticlePage />} />
               <Route path="/news" element={<News />} />
               <Route path="/patton-pages" element={<PattonPages />} />
@@ -143,7 +184,8 @@ function App() {
               <Route path="/arts-entertainment" element={<ArtsEntertainment />} />
               <Route path="/podcast" element={<Podcast />} />
               <Route path="/student-art" element={<StudentArt />} />
-              <Route path="/google-docs" element={<GoogleDocsPage />} />
+              <Route path="/tips" element={<TipLine />} />
+              <Route path="/google-docs" element={<Navigate to="/writer" replace />} />
               <Route path="/about" element={<About />} />
               <Route path="/staff" element={<Staff />} />
               <Route path="/category/:slug" element={<Category />} />
@@ -158,14 +200,20 @@ function App() {
               <Route path="/admin" element={<AdminPanel />} />
               <Route path="/admin/media" element={<MediaManager />} />
               <Route path="/admin/google-docs" element={<GoogleDriveIntegration />} />
+              <Route path="/saved" element={<SavedPage />} />
+              <Route path="/author/:name" element={<AuthorPage />} />
               <Route path="/privacy" element={<StaticPage />} />
               <Route path="/terms" element={<StaticPage />} />
               <Route path="/accessibility" element={<StaticPage />} />
+              <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
           </ErrorBoundary>
-          <Footer />
-        </div>
+          <ErrorBoundary>
+            <Footer />
+          </ErrorBoundary>
+        </AppShell>
+        </ToastProvider>
       </SettingsProvider>
       </NotificationProvider>
       </AuthProvider>

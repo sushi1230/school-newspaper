@@ -1,277 +1,232 @@
 import { useState, useEffect } from 'react'
+import { db } from '../api/firebase'
+import { collection, getDocs, orderBy, query } from 'firebase/firestore'
 
-const mockEpisodes = [
+const fallbackEpisodes = [
   {
-    id: 1,
-    title: "Student Government Elections: What You Need to Know",
-    description: "We sit down with the candidates running for student government positions and discuss their platforms, goals, and vision for the school year.",
-    host: "Sarah Johnson",
-    date: "2025-01-15",
-    duration: "28:45",
-    audioUrl: "https://example.com/episode1.mp3",
-    transcriptUrl: "https://example.com/transcript1.pdf",
-    platforms: {
-      spotify: "https://open.spotify.com/episode/example1",
-      apple: "https://podcasts.apple.com/podcast/example1",
-      youtube: "https://youtube.com/watch?v=example1"
-    },
-    featured: true
+    id: 'ep-1',
+    title: 'Student Government Elections: What You Need to Know',
+    description: 'We sit down with the candidates running for student government positions and discuss their platforms, goals, and vision for the school year.',
+    host: '',
+    date: '2025-01-15',
+    duration: '28:45',
+    audioUrl: '',
+    transcriptUrl: '',
+    platforms: { spotify: '', apple: '', youtube: '' },
+    featured: true,
   },
   {
-    id: 2,
-    title: "Mental Health Awareness Week: Resources and Support",
-    description: "A special episode focusing on mental health resources available to students, featuring interviews with counselors and peer support leaders.",
-    host: "Mike Chen",
-    date: "2025-01-08",
-    duration: "22:30",
-    audioUrl: "https://example.com/episode2.mp3",
-    transcriptUrl: "https://example.com/transcript2.pdf",
-    platforms: {
-      spotify: "https://open.spotify.com/episode/example2",
-      apple: "https://podcasts.apple.com/podcast/example2",
-      youtube: "https://youtube.com/watch?v=example2"
-    },
-    featured: false
+    id: 'ep-2',
+    title: 'Mental Health Awareness Week: Resources and Support',
+    description: 'A special episode focusing on mental health resources available to students, featuring interviews with counselors and peer support leaders.',
+    host: '',
+    date: '2025-01-08',
+    duration: '22:30',
+    audioUrl: '',
+    transcriptUrl: '',
+    platforms: { spotify: '', apple: '', youtube: '' },
+    featured: false,
   },
   {
-    id: 3,
-    title: "Sports Roundup: Winter Season Highlights",
-    description: "Recapping the winter sports season with coaches and athletes, discussing standout performances and upcoming spring sports.",
-    host: "Emma Rodriguez",
-    date: "2025-01-01",
-    duration: "35:15",
-    audioUrl: "https://example.com/episode3.mp3",
-    transcriptUrl: "https://example.com/transcript3.pdf",
-    platforms: {
-      spotify: "https://open.spotify.com/episode/example3",
-      apple: "https://podcasts.apple.com/podcast/example3",
-      youtube: "https://youtube.com/watch?v=example3"
-    },
-    featured: false
-  }
+    id: 'ep-3',
+    title: 'Sports Roundup: Winter Season Highlights',
+    description: 'Recapping the winter sports season with coaches and athletes, discussing standout performances and upcoming spring sports.',
+    host: '',
+    date: '2025-01-01',
+    duration: '35:15',
+    audioUrl: '',
+    transcriptUrl: '',
+    platforms: { spotify: '', apple: '', youtube: '' },
+    featured: false,
+  },
 ]
 
+function isReal(url) {
+  return url && !url.includes('example.com') && url !== '#'
+}
+
+function EpisodePlayer({ episode }) {
+  return (
+    <div style={{
+      backgroundColor: 'var(--bg-primary)',
+      padding: 16,
+      borderRadius: 8,
+      marginBottom: 20,
+      border: '1px solid var(--border-color)',
+    }}>
+      {isReal(episode.audioUrl) ? (
+        <audio controls style={{ width: '100%' }} preload="metadata">
+          <source src={episode.audioUrl} type="audio/mpeg" />
+          Your browser does not support the audio element.
+        </audio>
+      ) : (
+        <div style={{
+          padding: '14px 16px',
+          textAlign: 'center',
+          color: 'var(--text-secondary)',
+          fontSize: 14,
+          borderRadius: 6,
+          backgroundColor: 'var(--bg-secondary)',
+          border: '1px dashed var(--border-color)',
+        }}>
+          Audio coming soon — check back or listen on a platform below.
+        </div>
+      )}
+    </div>
+  )
+}
+
+function PlatformLinks({ platforms, transcriptUrl, size = 'normal' }) {
+  const links = [
+    { key: 'spotify', label: 'Spotify', icon: '🎵' },
+    { key: 'apple', label: 'Apple Podcasts', icon: '🍎' },
+    { key: 'youtube', label: 'YouTube', icon: '📺' },
+  ].filter(l => isReal(platforms?.[l.key]))
+
+  const transcript = isReal(transcriptUrl)
+
+  if (links.length === 0 && !transcript) return null
+
+  return (
+    <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+      {links.map(l => (
+        <a key={l.key} href={platforms[l.key]} target="_blank" rel="noopener noreferrer" className="secondary"
+          style={{ fontSize: size === 'small' ? 12 : 14, padding: size === 'small' ? '5px 10px' : undefined }}>
+          {l.icon} {l.label}
+        </a>
+      ))}
+      {transcript && (
+        <a href={transcriptUrl} target="_blank" rel="noopener noreferrer" className="secondary"
+          style={{ fontSize: size === 'small' ? 12 : 14, padding: size === 'small' ? '5px 10px' : undefined }}>
+          📄 Transcript
+        </a>
+      )}
+    </div>
+  )
+}
+
 function Podcast() {
-  const [activeEpisode, setActiveEpisode] = useState(null)
+  const [episodes, setEpisodes] = useState(fallbackEpisodes)
+  const [loading, setLoading] = useState(true)
 
   useEffect(() => {
     document.title = 'Podcast — The Headlight'
   }, [])
 
-  const featuredEpisode = mockEpisodes.find(ep => ep.featured)
-  const otherEpisodes = mockEpisodes.filter(ep => !ep.featured)
+  useEffect(() => {
+    if (!db) { setLoading(false); return }
+    getDocs(query(collection(db, 'podcast_episodes'), orderBy('date', 'desc')))
+      .then(snap => {
+        if (!snap.empty) setEpisodes(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [])
+
+  const featuredEpisode = episodes.find(ep => ep.featured) || episodes[0]
+  const otherEpisodes = episodes.filter(ep => ep.id !== featuredEpisode?.id)
 
   return (
     <main className="main-content">
       <div style={{ marginBottom: 32 }}>
         <h1>Podcast</h1>
-        <p style={{ fontSize: 18, color: 'var(--text-secondary)', marginBottom: 24 }}>
-          Listen to The Headlight's podcast featuring interviews, discussions, and in-depth coverage of school and community topics.
+        <p style={{ fontSize: 18, color: 'var(--text-secondary)', marginBottom: 0 }}>
+          Listen to The Headlight's podcast — interviews, discussions, and in-depth coverage of school and community topics.
         </p>
       </div>
 
-      <div style={{ display: 'grid', gap: 32 }}>
+      {loading ? (
+        <p style={{ color: 'var(--text-secondary)', padding: 20 }}>Loading episodes…</p>
+      ) : (
+        <div style={{ display: 'grid', gap: 32 }}>
+
           {/* Featured Episode */}
           {featuredEpisode && (
-            <section style={{ 
-              padding: 32, 
-              backgroundColor: 'var(--bg-secondary)', 
+            <section style={{
+              padding: 32,
+              backgroundColor: 'var(--bg-secondary)',
               borderRadius: 12,
-              border: '2px solid var(--accent-color)'
+              border: '2px solid var(--accent-color)',
             }}>
-              <div style={{ 
-                display: 'inline-block', 
-                backgroundColor: 'var(--accent-color)', 
-                color: 'white', 
-                padding: '6px 16px', 
-                borderRadius: 6, 
-                fontSize: 14, 
-                fontWeight: 'bold',
-                marginBottom: 20
+              <div style={{
+                display: 'inline-block',
+                backgroundColor: 'var(--accent-color)',
+                color: 'white',
+                padding: '5px 14px',
+                borderRadius: 6,
+                fontSize: 13,
+                fontWeight: 700,
+                marginBottom: 20,
+                letterSpacing: '0.05em',
               }}>
                 FEATURED EPISODE
               </div>
-              
-              <h2 style={{ margin: 0, marginBottom: 16, fontSize: 28 }}>
-                {featuredEpisode.title}
-              </h2>
-              
-              <p style={{ margin: 0, marginBottom: 20, fontSize: 16, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+
+              <h2 style={{ margin: '0 0 16px', fontSize: 26 }}>{featuredEpisode.title}</h2>
+
+              <p style={{ margin: '0 0 16px', fontSize: 16, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                 {featuredEpisode.description}
               </p>
-              
-              <div style={{ display: 'flex', gap: 20, marginBottom: 24, fontSize: 14, color: 'var(--text-secondary)' }}>
-                <span>Host: {featuredEpisode.host}</span>
-                <span>•</span>
+
+              <div style={{ display: 'flex', gap: 16, marginBottom: 24, fontSize: 14, color: 'var(--text-secondary)', flexWrap: 'wrap' }}>
+                {featuredEpisode.host && <span>Host: {featuredEpisode.host}</span>}
+                {featuredEpisode.host && <span>•</span>}
                 <span>{featuredEpisode.date}</span>
-                <span>•</span>
-                <span>{featuredEpisode.duration}</span>
+                {featuredEpisode.duration && <><span>•</span><span>{featuredEpisode.duration}</span></>}
               </div>
-              
-              {/* Audio Player */}
-              <div style={{ 
-                backgroundColor: 'var(--bg-primary)', 
-                padding: 20, 
-                borderRadius: 8, 
-                marginBottom: 20,
-                border: '1px solid var(--border-color)'
-              }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 12 }}>
-                  <button 
-                    style={{ 
-                      width: 48, 
-                      height: 48, 
-                      borderRadius: '50%', 
-                      backgroundColor: 'var(--accent-color)', 
-                      color: 'white', 
-                      border: 'none',
-                      fontSize: 18,
-                      cursor: 'pointer'
-                    }}
-                    onClick={() => setActiveEpisode(activeEpisode === featuredEpisode.id ? null : featuredEpisode.id)}
-                  >
-                    {activeEpisode === featuredEpisode.id ? '⏸️' : '▶️'}
-                  </button>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 14, fontWeight: 'bold', marginBottom: 4 }}>
-                      {featuredEpisode.title}
+
+              <EpisodePlayer episode={featuredEpisode} />
+              <PlatformLinks platforms={featuredEpisode.platforms} transcriptUrl={featuredEpisode.transcriptUrl} />
+            </section>
+          )}
+
+          {/* Other Episodes */}
+          {otherEpisodes.length > 0 && (
+            <section>
+              <h2 style={{ marginBottom: 16 }}>All Episodes</h2>
+              <div style={{ display: 'grid', gap: 20 }}>
+                {otherEpisodes.map(episode => (
+                  <div key={episode.id} style={{
+                    padding: 20,
+                    backgroundColor: 'var(--bg-secondary)',
+                    borderRadius: 8,
+                    border: '1px solid var(--border-color)',
+                  }}>
+                    <h3 style={{ margin: '0 0 8px', fontSize: 18 }}>{episode.title}</h3>
+                    <p style={{ margin: '0 0 10px', color: 'var(--text-secondary)', fontSize: 14, lineHeight: 1.5 }}>
+                      {episode.description}
+                    </p>
+                    <div style={{ display: 'flex', gap: 14, fontSize: 13, color: 'var(--text-secondary)', marginBottom: 14, flexWrap: 'wrap' }}>
+                      {episode.host && <span>Host: {episode.host}</span>}
+                      <span>{episode.date}</span>
+                      {episode.duration && <span>{episode.duration}</span>}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                      {featuredEpisode.host} • {featuredEpisode.duration}
-                    </div>
+                    <EpisodePlayer episode={episode} />
+                    <PlatformLinks platforms={episode.platforms} transcriptUrl={episode.transcriptUrl} size="small" />
                   </div>
-                </div>
-                <div style={{ 
-                  width: '100%', 
-                  height: 4, 
-                  backgroundColor: 'var(--border-color)', 
-                  borderRadius: 2,
-                  overflow: 'hidden'
-                }}>
-                  <div style={{ 
-                    width: '30%', 
-                    height: '100%', 
-                    backgroundColor: 'var(--accent-color)',
-                    borderRadius: 2
-                  }}></div>
-                </div>
-              </div>
-              
-              {/* Platform Links */}
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                <a href={featuredEpisode.platforms.spotify} target="_blank" rel="noopener noreferrer" className="secondary">
-                  🎵 Spotify
-                </a>
-                <a href={featuredEpisode.platforms.apple} target="_blank" rel="noopener noreferrer" className="secondary">
-                  🍎 Apple Podcasts
-                </a>
-                <a href={featuredEpisode.platforms.youtube} target="_blank" rel="noopener noreferrer" className="secondary">
-                  📺 YouTube
-                </a>
-                <a href={featuredEpisode.transcriptUrl} target="_blank" rel="noopener noreferrer" className="secondary">
-                  📄 Transcript
-                </a>
+                ))}
               </div>
             </section>
           )}
 
-          {/* All Episodes */}
-          <section>
-            <h2>All Episodes</h2>
-            <div style={{ display: 'grid', gap: 20 }}>
-              {otherEpisodes.map(episode => (
-                <div key={episode.id} style={{ 
-                  display: 'grid', 
-                  gridTemplateColumns: 'auto 1fr auto', 
-                  gap: 20, 
-                  alignItems: 'center',
-                  padding: 20,
-                  backgroundColor: 'var(--bg-secondary)',
-                  borderRadius: 8,
-                  border: '1px solid var(--border-color)'
-                }}>
-                  {/* Play Button */}
-                  <button 
-                    style={{ 
-                      width: 40, 
-                      height: 40, 
-                      borderRadius: '50%', 
-                      backgroundColor: 'var(--accent-color)', 
-                      color: 'white', 
-                      border: 'none',
-                      fontSize: 16,
-                      cursor: 'pointer'
-                    }}
-                    onClick={() => setActiveEpisode(activeEpisode === episode.id ? null : episode.id)}
-                  >
-                    {activeEpisode === episode.id ? '⏸️' : '▶️'}
-                  </button>
-                  
-                  {/* Episode Info */}
-                  <div>
-                    <h3 style={{ margin: 0, marginBottom: 8, fontSize: 18 }}>
-                      {episode.title}
-                    </h3>
-                    <p style={{ margin: 0, marginBottom: 8, color: 'var(--text-secondary)', fontSize: 14 }}>
-                      {episode.description}
-                    </p>
-                    <div style={{ display: 'flex', gap: 16, fontSize: 12, color: 'var(--text-secondary)' }}>
-                      <span>Host: {episode.host}</span>
-                      <span>•</span>
-                      <span>{episode.date}</span>
-                      <span>•</span>
-                      <span>{episode.duration}</span>
-                    </div>
-                  </div>
-                  
-                  {/* Platform Links */}
-                  <div style={{ display: 'flex', gap: 8, flexDirection: 'column' }}>
-                    <a href={episode.platforms.spotify} target="_blank" rel="noopener noreferrer" className="secondary" style={{ fontSize: 12 }}>
-                      Spotify
-                    </a>
-                    <a href={episode.platforms.apple} target="_blank" rel="noopener noreferrer" className="secondary" style={{ fontSize: 12 }}>
-                      Apple
-                    </a>
-                    <a href={episode.platforms.youtube} target="_blank" rel="noopener noreferrer" className="secondary" style={{ fontSize: 12 }}>
-                      YouTube
-                    </a>
-                    <a href={episode.transcriptUrl} target="_blank" rel="noopener noreferrer" className="secondary" style={{ fontSize: 12 }}>
-                      Transcript
-                    </a>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
           {/* Subscribe Section */}
-          <section style={{ 
-            padding: 32, 
-            backgroundColor: 'var(--bg-secondary)', 
+          <section style={{
+            padding: 32,
+            backgroundColor: 'var(--bg-secondary)',
             borderRadius: 12,
             border: '1px solid var(--border-color)',
-            textAlign: 'center'
+            textAlign: 'center',
           }}>
-            <h2>Subscribe to The Headlight Podcast</h2>
-            <p style={{ margin: 0, marginBottom: 24, color: 'var(--text-secondary)' }}>
-              Never miss an episode! Subscribe on your favorite podcast platform.
+            <h2 style={{ margin: '0 0 10px' }}>Subscribe to The Headlight Podcast</h2>
+            <p style={{ margin: '0 0 20px', color: 'var(--text-secondary)' }}>
+              Never miss an episode. Links will appear here once the podcast is live on each platform.
             </p>
-            <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
-              <a href="#" className="primary" style={{ padding: '12px 24px' }}>
-                🎵 Spotify
-              </a>
-              <a href="#" className="primary" style={{ padding: '12px 24px' }}>
-                🍎 Apple Podcasts
-              </a>
-              <a href="#" className="primary" style={{ padding: '12px 24px' }}>
-                📺 YouTube
-              </a>
-              <a href="#" className="primary" style={{ padding: '12px 24px' }}>
-                📻 Google Podcasts
-              </a>
-            </div>
+            <p style={{ margin: 0, color: 'var(--text-secondary)', fontSize: 14 }}>
+              In the meantime, reach us at <strong>theheadlight@ibw.pps.net</strong>
+            </p>
           </section>
         </div>
+      )}
     </main>
   )
 }

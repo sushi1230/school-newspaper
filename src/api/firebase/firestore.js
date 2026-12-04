@@ -1,200 +1,125 @@
 /**
- * Firestore API
- * All Firestore database operations
+ * Database API — Supabase backend, same public interface as Firestore wrapper.
  */
 
-import {
-  addDoc,
-  collection,
-  deleteDoc,
-  doc,
-  getDoc,
-  getDocs,
-  increment,
-  onSnapshot,
-  orderBy,
-  query,
-  serverTimestamp,
-  updateDoc,
-  where,
-  writeBatch
-} from 'firebase/firestore'
-import { db, isConfigured } from './config'
+import { supabase, isSupabaseConfigured } from '../../lib/supabase'
+import { isConfigured } from './config'
 import logger from '../../utils/logger'
 
-/**
- * Get a collection reference
- */
-export const getCollectionRef = (collectionName) => {
-  if (!isConfigured || !db) return null
-  return collection(db, collectionName)
-}
+const NOW = () => new Date().toISOString()
 
-/**
- * Get a document reference
- */
-export const getDocRef = (collectionName, docId) => {
-  if (!isConfigured || !db) return null
-  return doc(db, collectionName, docId)
-}
+export const serverTimestamp = () => NOW()
 
-/**
- * Add a document to a collection
- */
+export const getCollectionRef = (_name) => null  // Not needed with Supabase
+export const getDocRef        = (_col, _id) => null
+
 export const addDocument = async (collectionName, data) => {
-  if (!isConfigured || !db) return null
-  const ref = await addDoc(collection(db, collectionName), {
-    ...data,
-    createdAt: serverTimestamp()
-  })
-  return ref.id
+  if (!isConfigured) return null
+  const { data: row, error } = await supabase
+    .from(collectionName)
+    .insert({ ...data, created_at: NOW() })
+    .select('id')
+    .single()
+  if (error) { logger.error(`[DB] addDocument ${collectionName}`, error); return null }
+  return row.id
 }
 
-/**
- * Get a single document
- */
 export const getDocument = async (collectionName, docId) => {
-  if (!isConfigured || !db) return null
-  const docRef = doc(db, collectionName, docId)
-  const docSnap = await getDoc(docRef)
-  return docSnap.exists() ? { id: docSnap.id, ...docSnap.data() } : null
+  if (!isConfigured) return null
+  const { data, error } = await supabase.from(collectionName).select('*').eq('id', docId).maybeSingle()
+  if (error) { logger.error(`[DB] getDocument ${collectionName}`, error); return null }
+  return data ? { ...data } : null
 }
 
-/**
- * Get all documents from a collection
- */
 export const getDocuments = async (collectionName, orderByField = null, orderDirection = 'asc') => {
-  if (!isConfigured || !db) return []
-
-  let q = collection(db, collectionName)
-  if (orderByField) {
-    q = query(q, orderBy(orderByField, orderDirection))
-  }
-
-  const snapshot = await getDocs(q)
-  const docs = []
-  snapshot.forEach((doc) => {
-    docs.push({ id: doc.id, ...doc.data() })
-  })
-  return docs
+  if (!isConfigured) return []
+  let q = supabase.from(collectionName).select('*')
+  if (orderByField) q = q.order(orderByField, { ascending: orderDirection === 'asc' })
+  const { data, error } = await q
+  if (error) { logger.error(`[DB] getDocuments ${collectionName}`, error); return [] }
+  return data || []
 }
 
-/**
- * Update a document
- */
 export const updateDocument = async (collectionName, docId, updates) => {
-  if (!isConfigured || !db) return
-  const docRef = doc(db, collectionName, docId)
-  await updateDoc(docRef, {
-    ...updates,
-    updatedAt: serverTimestamp()
-  })
+  if (!isConfigured) return
+  const { error } = await supabase
+    .from(collectionName)
+    .update({ ...updates, updated_at: NOW() })
+    .eq('id', docId)
+  if (error) logger.error(`[DB] updateDocument ${collectionName}`, error)
 }
 
-/**
- * Delete a document
- */
 export const deleteDocument = async (collectionName, docId) => {
-  if (!isConfigured || !db) return
-  const docRef = doc(db, collectionName, docId)
-  await deleteDoc(docRef)
+  if (!isConfigured) return
+  const { error } = await supabase.from(collectionName).delete().eq('id', docId)
+  if (error) logger.error(`[DB] deleteDocument ${collectionName}`, error)
 }
 
-/**
- * Subscribe to a collection
- */
 export const subscribeToCollection = (collectionName, callback, options = {}) => {
-  if (!isConfigured || !db) {
-    callback([])
-    return () => {}
-  }
+  if (!isConfigured) { callback([]); return () => {} }
 
   const { orderByField = null, orderDirection = 'desc', whereConditions = [] } = options
 
-  let q = collection(db, collectionName)
-
-  // Apply where conditions
-  whereConditions.forEach(([field, operator, value]) => {
-    q = query(q, where(field, operator, value))
-  })
-
-  // Apply ordering
-  if (orderByField) {
-    q = query(q, orderBy(orderByField, orderDirection))
+  async function fetch() {
+    let q = supabase.from(collectionName).select('*')
+    whereConditions.forEach(([field, op, value]) => {
+      if (op === '==') q = q.eq(field, value)
+      else if (op === '!=') q = q.neq(field, value)
+      else if (op === '>') q = q.gt(field, value)
+      else if (op === '<') q = q.lt(field, value)
+      else if (op === 'array-contains') q = q.contains(field, [value])
+    })
+    if (orderByField) q = q.order(orderByField, { ascending: orderDirection === 'asc' })
+    const { data, error } = await q
+    if (error) { logger.error(`[DB] subscribeToCollection ${collectionName}`, error); callback([]); return }
+    callback(data || [])
   }
 
-  return onSnapshot(
-    q,
-    (snapshot) => {
-      const docs = []
-      snapshot.forEach((doc) => {
-        docs.push({ id: doc.id, ...doc.data() })
-      })
-      callback(docs)
-    },
-    (error) => {
-      logger.error(`[Firestore] Error subscribing to ${collectionName}:`, error)
-      callback([])
-    }
-  )
+  fetch()
+
+  const channel = supabase
+    .channel(`sub-${collectionName}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: collectionName }, fetch)
+    .subscribe()
+
+  return () => supabase.removeChannel(channel)
 }
 
-/**
- * Subscribe to a single document
- */
 export const subscribeToDocument = (collectionName, docId, callback) => {
-  if (!isConfigured || !db) {
-    callback(null)
-    return () => {}
+  if (!isConfigured) { callback(null); return () => {} }
+
+  async function fetch() {
+    const { data } = await supabase.from(collectionName).select('*').eq('id', docId).maybeSingle()
+    callback(data || null)
   }
 
-  const docRef = doc(db, collectionName, docId)
-  return onSnapshot(
-    docRef,
-    (doc) => {
-      callback(doc.exists() ? { id: doc.id, ...doc.data() } : null)
-    },
-    (error) => {
-      logger.error(`[Firestore] Error subscribing to document:`, error)
-      callback(null)
-    }
-  )
+  fetch()
+
+  const channel = supabase
+    .channel(`sub-${collectionName}-${docId}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: collectionName, filter: `id=eq.${docId}` }, fetch)
+    .subscribe()
+
+  return () => supabase.removeChannel(channel)
 }
 
-/**
- * Increment a numeric field
- */
-export const incrementField = async (collectionName, docId, field, amount = 1) => {
-  if (!isConfigured || !db) return
-  const docRef = doc(db, collectionName, docId)
-  await updateDoc(docRef, { [field]: increment(amount) })
+export const incrementField = async (collectionName, docId, field) => {
+  if (!isConfigured) return
+  // Fetch current value then increment
+  const { data } = await supabase.from(collectionName).select(field).eq('id', docId).single()
+  if (data) {
+    await supabase.from(collectionName).update({ [field]: (data[field] || 0) + 1 }).eq('id', docId)
+  }
 }
 
-/**
- * Batch write operations
- */
 export const batchWrite = async (operations) => {
-  if (!isConfigured || !db) return
-
-  const batch = writeBatch(db)
-
-  operations.forEach(({ type, collectionName, docId, data }) => {
-    const docRef = doc(db, collectionName, docId)
-
-    switch (type) {
-      case 'set':
-        batch.set(docRef, data)
-        break
-      case 'update':
-        batch.update(docRef, data)
-        break
-      case 'delete':
-        batch.delete(docRef)
-        break
+  if (!isConfigured) return
+  // Execute operations sequentially (Supabase doesn't have batched writes in the client SDK)
+  for (const { type, collectionName, docId, data } of operations) {
+    if (type === 'set' || type === 'update') {
+      await supabase.from(collectionName).upsert({ id: docId, ...data })
+    } else if (type === 'delete') {
+      await supabase.from(collectionName).delete().eq('id', docId)
     }
-  })
-
-  await batch.commit()
+  }
 }
-
-export { serverTimestamp }

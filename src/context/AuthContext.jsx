@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
-import { signInWithGoogle, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOutUser, onAuthStateChanged, getUserRole } from '../api/firebase/auth'
+import { signInWithGoogle, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOutUser, onAuthStateChanged, getUserRole, sendMagicLink as authSendMagicLink, completeMagicLinkSignIn as authCompleteMagicLink } from '../api/firebase/auth'
 import { authLogger } from '../utils/logger'
 
 const AuthContext = createContext({
@@ -12,81 +12,62 @@ const AuthContext = createContext({
   signOut: () => {}
 })
 
+const NOW = () => new Date().toISOString()
+
 /**
- * Fetch user role from Firestore or localStorage (for mock auth).
- * Roles are stored in /users/{uid}/profile document in Firestore.
- * For mock auth, roles are stored in localStorage.
+ * Fetch user role from Supabase users table or localStorage (for mock auth).
  */
 async function fetchUserRole(uid, user) {
   try {
     const { db } = await import('../api/firebase')
 
-    // If Firebase isn't configured, check localStorage for demo account role
     if (!db) {
-      authLogger.info('Firestore not initialized, checking localStorage for role')
-
-      // Try to get role from mock auth
+      // No Supabase — use mock auth role
       const mockRole = getUserRole()
-      if (mockRole) {
-        authLogger.info('Using role from mock auth', { uid, role: mockRole })
-        return mockRole
-      }
-
-      // Check if user object has role (from mock auth)
-      if (user && user.role) {
-        authLogger.info('Using role from user object', { uid, role: user.role })
-        return user.role
-      }
-
-      // Fallback to localStorage
-      const localRole = localStorage.getItem('school-newspaper-role')
-      if (localRole) {
-        authLogger.info('Using role from localStorage', { uid, role: localRole })
-        return localRole
-      }
-
-      authLogger.warn('No role found, defaulting to reader')
-      return 'reader'
+      if (mockRole) return mockRole
+      if (user && user.role) return user.role
+      return localStorage.getItem('school-newspaper-role') || 'reader'
     }
 
-    // Firebase is configured, fetch from Firestore
-    const { doc, getDoc } = await import('firebase/firestore')
-    const userDoc = await getDoc(doc(db, 'users', uid))
+    // Mock/demo users use their assigned role
+    const mockRole = getUserRole()
+    if (mockRole) return mockRole
 
-    if (userDoc.exists()) {
-      const userData = userDoc.data()
-      const userRole = userData.role || 'reader'
-      authLogger.info('Fetched user role from Firestore', { uid, role: userRole })
-      return userRole
-    } else {
-      // User document doesn't exist yet, create it with reader role
-      authLogger.info('User document not found, creating with reader role', { uid })
-      await createUserDocument(uid, 'reader')
-      return 'reader'
+    // Fetch from Supabase users table
+    const { data, error } = await db.from('users').select('role').eq('id', uid).maybeSingle()
+    if (error) throw error
+
+    if (data) {
+      authLogger.info('Fetched user role from Supabase', { uid, role: data.role })
+      return data.role || 'reader'
     }
+
+    // User row doesn't exist yet — create it
+    authLogger.info('User row not found, creating with reader role', { uid })
+    await createUserDocument(uid, user?.email, 'reader')
+    return 'reader'
   } catch (error) {
     authLogger.error('Error fetching user role', error)
-    return 'reader' // Default to reader on error
+    return 'reader'
   }
 }
 
 /**
- * Create a user document in Firestore with default role.
+ * Create a user row in Supabase with default role.
  */
-async function createUserDocument(uid, role = 'reader') {
+async function createUserDocument(uid, email, role = 'reader') {
   try {
-    const { doc, setDoc, serverTimestamp } = await import('firebase/firestore')
     const { db } = await import('../api/firebase')
-
     if (!db) return
-
-    await setDoc(doc(db, 'users', uid), {
+    await db.from('users').upsert({
+      id: uid,
+      email: email || '',
       role,
-      createdAt: serverTimestamp(),
-      lastLogin: serverTimestamp()
+      created_at: NOW(),
+      last_login: NOW(),
     })
   } catch (error) {
-    authLogger.error('Error creating user document', error)
+    authLogger.error('Error creating user row', error)
   }
 }
 
@@ -144,6 +125,14 @@ export function AuthProvider({ children }) {
     }
   }
 
+  const sendMagicLink = async (email) => {
+    await authSendMagicLink(email)
+  }
+
+  const completeMagicLinkSignIn = async (email) => {
+    await authCompleteMagicLink(email)
+  }
+
   const signOut = async () => {
     try {
       await signOutUser()
@@ -157,27 +146,18 @@ export function AuthProvider({ children }) {
 
   /**
    * Update user role (admin only).
-   * This will update the role in Firestore, which will trigger a re-fetch.
-   * Only works if the current user is an admin (enforced by Firestore rules).
+   * Writes to Supabase users table.
    */
   const updateUserRole = async (targetUid, newRole) => {
     try {
-      const { doc, updateDoc, serverTimestamp } = await import('firebase/firestore')
       const { db } = await import('../api/firebase')
-
-      if (!db) {
-        throw new Error('Firestore not initialized')
-      }
-
-      // Only admins can update roles (enforced by Firestore security rules)
-      await updateDoc(doc(db, 'users', targetUid), {
+      if (!db) throw new Error('Database not initialized')
+      const { error } = await db.from('users').update({
         role: newRole,
-        updatedAt: serverTimestamp()
-      })
-
-      authLogger.info('User role updated', { targetUid, newRole })
-
-      // If updating own role, refresh it
+        updated_at: NOW(),
+      }).eq('id', targetUid)
+      if (error) throw error
+      authLogger.info('User role updated in Supabase', { targetUid, newRole })
       if (user && targetUid === user.uid) {
         setRole(newRole)
       }
@@ -196,7 +176,9 @@ export function AuthProvider({ children }) {
     signInWithEmail,
     signUpWithEmail,
     signOut,
-    updateUserRole
+    updateUserRole,
+    sendMagicLink,
+    completeMagicLinkSignIn,
   }), [role, user, loading])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

@@ -47,17 +47,17 @@ export async function searchArticles(searchTerm, filters = {}) {
 
     let q = query(
       collection(db, 'articles'),
-      where('status', '==', 'published'),
-      orderBy('publishedAt', 'desc'),
+      where('status', '==', 'Published'),
+      orderBy('published_at', 'desc'),
       limit(100)
     )
 
     if (filters.category) {
       q = query(
         collection(db, 'articles'),
-        where('status', '==', 'published'),
+        where('status', '==', 'Published'),
         where('category', '==', filters.category),
-        orderBy('publishedAt', 'desc'),
+        orderBy('published_at', 'desc'),
         limit(100)
       )
     }

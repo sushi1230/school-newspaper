@@ -6,8 +6,10 @@ import {
 } from 'firebase/firestore'
 import { formatDate } from '../utils/timestamp'
 import logger from '../utils/logger'
+import { useToast } from '../context/ToastContext'
 
 export default function ArticleInteractions({ articleId }) {
+  const { addToast } = useToast()
   const [likes, setLikes] = useState(0)
   const [liked, setLiked] = useState(false)
   const [comments, setComments] = useState([])
@@ -71,7 +73,7 @@ export default function ArticleInteractions({ articleId }) {
       setSubmitted(true)
       setTimeout(() => setSubmitted(false), 4000)
     } catch (e) {
-      alert('Failed to submit comment. Try again.')
+      addToast('Failed to submit comment. Try again.', 'error')
     } finally {
       setSubmitting(false)
     }

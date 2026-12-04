@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
 const PAGES = {
@@ -8,7 +9,7 @@ const PAGES = {
       'We may collect your name and email address if you sign up for our newsletter or submit a tip through our anonymous tip line. We do not sell or share personal information with third parties.',
       'Our website may use cookies to improve your browsing experience. These cookies do not contain personal information and are used solely to track site analytics.',
       'If you have questions about our privacy practices, please contact our staff through the About page.',
-      'This policy was last updated in September 2025.'
+      'This policy was last updated in September 2026.'
     ]
   },
   '/terms': {
@@ -19,7 +20,7 @@ const PAGES = {
       'Comments and submissions must follow school conduct policies. We reserve the right to remove any content that is inappropriate or violates these terms.',
       'The Headlight is a student-run publication and does not represent the views of the school administration.',
       'We are not responsible for the accuracy of third-party links or content referenced on our site.',
-      'These terms were last updated in September 2025.'
+      'These terms were last updated in September 2026.'
     ]
   },
   '/accessibility': {
@@ -37,6 +38,10 @@ const PAGES = {
 function StaticPage() {
   const location = useLocation()
   const page = PAGES[location.pathname]
+
+  useEffect(() => {
+    document.title = page ? `${page.title} — The Headlight` : 'The Headlight'
+  }, [page])
 
   if (!page) {
     return (

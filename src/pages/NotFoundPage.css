@@ -1,0 +1,120 @@
+.notfound-page {
+  min-height: 60vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2xl) var(--space-lg);
+  background: var(--off-white);
+}
+
+.notfound-inner {
+  max-width: 560px;
+  width: 100%;
+  text-align: center;
+}
+
+.notfound-edition {
+  font-family: var(--font-body);
+  font-size: 0.6875rem;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--forest-medium);
+  margin-bottom: 16px;
+}
+
+.notfound-headline {
+  font-family: var(--font-display);
+  font-size: clamp(6rem, 20vw, 10rem);
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--forest-deep);
+  margin: 0 0 24px;
+  color: var(--forest-deep);
+}
+
+.notfound-deck {
+  font-size: var(--font-size-lg);
+  color: var(--charcoal-light);
+  line-height: 1.65;
+  margin: 0 0 28px;
+  font-family: var(--font-display);
+  font-style: italic;
+}
+
+.notfound-rule {
+  width: 60px;
+  height: 3px;
+  background: var(--forest-deep);
+  margin: 0 auto 32px;
+}
+
+.notfound-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+
+.notfound-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 11px 24px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-decoration: none;
+  transition: all var(--transition-fast);
+}
+
+.notfound-btn--primary {
+  background: var(--forest-deep);
+  color: var(--pure-white);
+}
+
+.notfound-btn--primary:hover {
+  background: var(--forest-medium);
+}
+
+.notfound-btn--secondary {
+  background: transparent;
+  color: var(--forest-deep);
+  border: 2px solid var(--forest-deep);
+}
+
+.notfound-btn--secondary:hover {
+  background: var(--forest-deep);
+  color: var(--pure-white);
+}
+
+.notfound-tip {
+  font-size: var(--font-size-sm);
+  color: var(--charcoal-light);
+  margin: 0;
+}
+
+.notfound-tip a {
+  color: var(--forest-medium);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.notfound-tip a:hover {
+  color: var(--forest-deep);
+}
+
+@media (max-width: 480px) {
+  .notfound-actions {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .notfound-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

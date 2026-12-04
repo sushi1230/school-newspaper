@@ -1,29 +1,22 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import MediaLibrary from '../components/MediaLibrary'
 import VideoUpload from '../components/VideoUpload'
 import StickerManager from '../components/StickerManager'
-import { useAuth } from '../context/AuthContext'
+import { useAuth, RequireRole } from '../context/AuthContext'
 import { Link } from 'react-router-dom'
 import logger from '../utils/logger'
+import { useToast } from '../context/ToastContext'
 
 /**
  * MediaManager - Central hub for managing all media (images, videos, documents, stickers)
  */
 export default function MediaManager() {
+  useEffect(() => { document.title = 'Media Manager — The Headlight' }, [])
   const { user } = useAuth()
+  const { addToast } = useToast()
   const [activeTab, setActiveTab] = useState('library')
 
-  if (!user) {
-    return (
-      <main className="main-content" style={{ padding: '40px', textAlign: 'center' }}>
-        <h2>Please Sign In</h2>
-        <p>You need to be signed in to access the media manager.</p>
-        <Link to="/login" style={{ color: 'var(--accent-color)', textDecoration: 'underline' }}>
-          Go to Login
-        </Link>
-      </main>
-    )
-  }
+  // RequireRole handles auth and role checks below
 
   const tabs = [
     { id: 'library', label: 'Media Library', icon: '🖼️' },
@@ -47,6 +40,7 @@ export default function MediaManager() {
   })
 
   return (
+    <RequireRole minRole="admin">
     <main className="main-content">
       <div style={{ marginBottom: '24px' }}>
         <Link to="/admin" style={{ color: 'var(--accent-color)', textDecoration: 'none', fontSize: '0.9em' }}>
@@ -96,7 +90,7 @@ export default function MediaManager() {
             <div style={{ padding: '20px' }}>
               <VideoUpload onUploadComplete={(video) => {
                 logger.info('Video uploaded:', video)
-                alert('Video uploaded successfully!')
+                addToast('Video uploaded successfully!', 'success')
               }} />
             </div>
           )}
@@ -108,5 +102,6 @@ export default function MediaManager() {
         </div>
       </div>
     </main>
+    </RequireRole>
   )
 }

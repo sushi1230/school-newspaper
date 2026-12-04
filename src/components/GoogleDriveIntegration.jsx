@@ -1,8 +1,23 @@
 import { useState, useEffect } from 'react'
-import { collection, addDoc, getDocs, updateDoc, doc, serverTimestamp, query, orderBy } from 'firebase/firestore'
-import { db } from '../api/firebase'
+import { supabase, isSupabaseConfigured } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
 import googleDocsService from '../services/googleDocsService'
+
+// Map Supabase snake_case row → camelCase object
+function toArticle(row) {
+  return {
+    id: row.id,
+    title: row.title,
+    authorEmail: row.author_email,
+    status: row.status,
+    googleDocId: row.google_doc_id,
+    googleDocLink: row.google_doc_link,
+    googleDocTitle: row.google_doc_title,
+    lastSynced: row.last_synced,
+    content: row.content,
+    createdAt: row.created_at,
+  }
+}
 
 function GoogleDriveIntegration() {
   const { user } = useAuth()
@@ -19,20 +34,26 @@ function GoogleDriveIntegration() {
   const [showNewForm, setShowNewForm] = useState(false)
   const [toast, setToast] = useState(null)
   const [error, setError] = useState(null)
+  const [expandedId, setExpandedId] = useState(null)
 
   function showToast(msg, type = 'success') {
     setToast({ msg, type })
     setTimeout(() => setToast(null), 3000)
   }
 
-  // Load articles from Firestore
+  // Load articles from Supabase
   useEffect(() => {
-    if (!db) { setLoading(false); return }
-    getDocs(query(collection(db, 'gdoc_articles'), orderBy('createdAt', 'desc')))
-      .then(snap => {
-        setArticles(snap.docs.map(d => ({ id: d.id, ...d.data() })))
+    if (!isSupabaseConfigured || !supabase) {
+      setLoading(false)
+      return
+    }
+    supabase
+      .from('gdoc_articles')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .then(({ data, error: err }) => {
+        if (!err && data) setArticles(data.map(toArticle))
       })
-      .catch(() => {})
       .finally(() => setLoading(false))
   }, [])
 
@@ -43,21 +64,32 @@ function GoogleDriveIntegration() {
     setError(null)
     try {
       const { docId, link } = await googleDocsService.createArticleDoc(newTitle.trim())
-      const data = {
+      const row = {
         title: newTitle.trim(),
-        authorEmail: user?.email || '',
+        author_email: user?.email || '',
         status: 'draft',
-        createdAt: serverTimestamp(),
-        googleDocId: docId,
-        googleDocLink: link,
-        lastSynced: null,
-        content: ''
+        google_doc_id: docId || null,
+        google_doc_link: link || null,
+        last_synced: null,
+        content: '',
       }
-      const ref = db ? await addDoc(collection(db, 'gdoc_articles'), data) : { id: 'local-' + Date.now() }
-      setArticles(prev => [{ id: ref.id, ...data, createdAt: new Date().toISOString().slice(0, 10) }, ...prev])
+
+      let newId = 'local-' + Date.now()
+      if (isSupabaseConfigured && supabase) {
+        const { data, error: err } = await supabase
+          .from('gdoc_articles')
+          .insert(row)
+          .select()
+          .single()
+        if (!err && data) newId = data.id
+      }
+
+      setArticles(prev => [toArticle({ id: newId, ...row, created_at: new Date().toISOString() }), ...prev])
       setNewTitle('')
       setShowNewForm(false)
-      showToast('Google Doc created and linked.')
+      showToast(docId
+        ? 'Google Doc created and linked.'
+        : 'Article saved. Paste a real Google Doc URL using "Link Doc" to connect it.')
     } catch (err) {
       setError(err.message || 'Failed to create doc.')
     } finally {
@@ -65,15 +97,18 @@ function GoogleDriveIntegration() {
     }
   }
 
-  // Sync Google Doc content → Firestore article
+  // Sync Google Doc content → Supabase article
   async function handleSync(article) {
     setSyncingId(article.id)
     setError(null)
     try {
       const { success, title } = await googleDocsService.syncDocToArticle(article.googleDocId, article.id)
       const synced = new Date().toLocaleString()
-      if (db && !article.id.startsWith('local-')) {
-        await updateDoc(doc(db, 'gdoc_articles', article.id), { lastSynced: synced, googleDocTitle: title })
+      if (isSupabaseConfigured && supabase && !article.id.startsWith('local-')) {
+        await supabase
+          .from('gdoc_articles')
+          .update({ last_synced: synced, google_doc_title: title })
+          .eq('id', article.id)
       }
       setArticles(prev => prev.map(a =>
         a.id === article.id ? { ...a, lastSynced: synced } : a
@@ -108,8 +143,11 @@ function GoogleDriveIntegration() {
     const match = raw.match(/\/document\/d\/([^/]+)/)
     const docId = match ? match[1] : raw
     const link = `https://docs.google.com/document/d/${docId}/edit`
-    if (db && !article.id.startsWith('local-')) {
-      await updateDoc(doc(db, 'gdoc_articles', article.id), { googleDocId: docId, googleDocLink: link })
+    if (isSupabaseConfigured && supabase && !article.id.startsWith('local-')) {
+      await supabase
+        .from('gdoc_articles')
+        .update({ google_doc_id: docId, google_doc_link: link })
+        .eq('id', article.id)
     }
     setArticles(prev => prev.map(a =>
       a.id === article.id ? { ...a, googleDocId: docId, googleDocLink: link } : a
@@ -181,19 +219,22 @@ function GoogleDriveIntegration() {
       {/* How It Works */}
       <div style={{ border: '1px solid var(--border-color)', borderRadius: 8, padding: '16px 20px', backgroundColor: 'var(--bg-secondary)' }}>
         <h4 style={{ margin: 0, marginBottom: 10 }}>How It Works</h4>
-        <div style={{ display: 'grid', gap: 6, fontSize: 14, color: 'var(--text-secondary)' }}>
+        <div style={{ display: 'grid', gap: 10, fontSize: 14, color: 'var(--text-secondary)' }}>
           {[
-            'Sign in with Google to enable doc creation and sharing.',
-            'Click "+ New Article Doc" to create a Google Doc and save it here.',
-            'Edit the article in Google Docs — share it with teammates for live collaboration.',
-            'Click "Sync" to pull the latest content back into the website.',
-            'When ready, an editor can publish it from the Editorial Dashboard.'
-          ].map((step, i) => (
+            { step: 'Each article gets its own Google Doc — one doc per story, not one doc for everything.', note: null },
+            { step: 'Click "+ New Article Doc" to register a story. Give it a title, then click "Link a Google Doc" and paste your existing Google Doc URL.', note: null },
+            { step: 'Multiple writers and editors can collaborate on the same doc at the same time — just share the Google Doc link with your teammates directly in Google Docs.', note: null },
+            { step: 'When the article is ready to publish, click "Sync" to pull the latest content from the doc into the website.', note: null },
+            { step: 'An editor then approves and publishes it from the Editorial Dashboard.', note: null },
+          ].map(({ step, note }, i) => (
             <div key={i} style={{ display: 'flex', gap: 8 }}>
-              <span style={{ fontWeight: 700, color: 'var(--accent-color)', minWidth: 18 }}>{i + 1}.</span>
-              <span>{step}</span>
+              <span style={{ fontWeight: 700, color: 'var(--accent-color)', minWidth: 20, flexShrink: 0 }}>{i + 1}.</span>
+              <span>{step}{note && <span style={{ display: 'block', marginTop: 2, fontSize: 12, color: 'var(--charcoal-light)', fontStyle: 'italic' }}>{note}</span>}</span>
             </div>
           ))}
+        </div>
+        <div style={{ marginTop: 14, padding: '10px 12px', backgroundColor: 'var(--light-gray)', borderRadius: 6, fontSize: 13, color: 'var(--charcoal-light)' }}>
+          <strong style={{ color: 'var(--charcoal)' }}>Tip:</strong> You can also paste a Google Doc URL you already have — you don't need to create a new one from scratch.
         </div>
       </div>
 
@@ -215,7 +256,8 @@ function GoogleDriveIntegration() {
 
         <div style={{ display: 'grid' }}>
           {articles.map(article => (
-            <div key={article.id} style={{ padding: '14px 20px', borderBottom: '1px solid var(--border-color)' }}>
+            <div key={article.id} style={{ borderBottom: '1px solid var(--border-color)' }}>
+              <div style={{ padding: '14px 20px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
                 <h5 style={{ margin: 0, fontSize: 15 }}>{article.title}</h5>
                 {article.googleDocId && (
@@ -230,7 +272,7 @@ function GoogleDriveIntegration() {
 
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginBottom: 10 }}>
                 {article.authorEmail && <>By {article.authorEmail} • </>}
-                Created {typeof article.createdAt === 'string' ? article.createdAt : new Date().toLocaleDateString()}
+                Created {typeof article.createdAt === 'string' ? article.createdAt.slice(0, 10) : new Date().toLocaleDateString()}
                 {article.lastSynced && <> • Synced {article.lastSynced}</>}
               </div>
 
@@ -272,12 +314,19 @@ function GoogleDriveIntegration() {
               )}
 
               {/* Actions */}
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {article.googleDocId ? (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                {article.googleDocId && article.googleDocLink ? (
                   <>
-                    <a href={article.googleDocLink} target="_blank" rel="noopener noreferrer" className="primary"
-                      style={{ fontSize: 12, padding: '6px 12px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center' }}>
-                      Open Doc
+                    <button
+                      className="primary"
+                      style={{ fontSize: 12, padding: '6px 12px' }}
+                      onClick={() => setExpandedId(expandedId === article.id ? null : article.id)}
+                    >
+                      {expandedId === article.id ? 'Close Doc' : 'Open in App'}
+                    </button>
+                    <a href={article.googleDocLink} target="_blank" rel="noopener noreferrer"
+                      style={{ fontSize: 12, padding: '6px 12px', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', border: '1px solid var(--border-color)', borderRadius: 4, color: 'var(--charcoal)', fontWeight: 600 }}>
+                      Open in Drive ↗
                     </a>
                     <button className="secondary" style={{ fontSize: 12 }} disabled={syncingId === article.id} onClick={() => handleSync(article)}>
                       {syncingId === article.id ? 'Syncing…' : 'Sync'}
@@ -287,15 +336,40 @@ function GoogleDriveIntegration() {
                         Share
                       </button>
                     )}
+                    {linkingId !== article.id && (
+                      <button className="secondary" style={{ fontSize: 12 }} onClick={() => { setLinkingId(article.id); setError(null) }}>
+                        Replace Doc
+                      </button>
+                    )}
                   </>
                 ) : (
                   linkingId !== article.id && (
-                    <button className="secondary" style={{ fontSize: 12 }} onClick={() => { setLinkingId(article.id); setError(null) }}>
-                      Link Doc
+                    <button className="primary" style={{ fontSize: 12, padding: '6px 12px' }} onClick={() => { setLinkingId(article.id); setError(null) }}>
+                      Link a Google Doc
                     </button>
                   )
                 )}
               </div>
+              </div>
+
+              {/* Inline embedded Google Doc */}
+              {expandedId === article.id && article.googleDocLink && (
+                <div style={{ borderTop: '1px solid var(--border-color)' }}>
+                  <div style={{ padding: '8px 20px', backgroundColor: 'var(--off-white)', fontSize: 12, color: 'var(--charcoal-light)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span>Editing live in Google Docs — collaborators see your changes in real time.</span>
+                    <span style={{ fontSize: 11, color: 'var(--forest-medium)', fontWeight: 600 }}>To get edit notifications: Docs → Tools → Notification settings → turn on email alerts</span>
+                  </div>
+                  <iframe
+                    src={`${article.googleDocLink.replace(/[?&]usp=[^&]*/g, '').replace(/\/edit$/, '')}/edit?embedded=true&rm=minimal`}
+                    width="100%"
+                    height="680"
+                    frameBorder="0"
+                    title={article.title}
+                    style={{ display: 'block' }}
+                    allow="clipboard-read; clipboard-write"
+                  />
+                </div>
+              )}
             </div>
           ))}
         </div>

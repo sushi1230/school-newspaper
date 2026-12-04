@@ -1,8 +1,13 @@
 import { useEffect, useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { articles } from '../mocks'
+import { articles as mockArticles } from '../mocks'
+import { useArticles } from '../hooks/useArticles'
+import { formatDate } from '../utils/timestamp'
 
 function News() {
+  const { articles: liveArticles } = useArticles('published')
+  const articles = liveArticles.length > 0 ? liveArticles : mockArticles
+
   useEffect(() => {
     document.title = 'News — The Headlight'
   }, [])
@@ -12,7 +17,7 @@ function News() {
       a.category === 'News' ||
       a.category === 'Campus News' ||
       a.category === 'Community'
-    ), [])
+    ), [articles])
 
   return (
     <main className="main-content">
@@ -27,7 +32,7 @@ function News() {
             <Link key={article.id} to={`/article/${article.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
               <article style={{
                 display: 'grid',
-                gridTemplateColumns: '200px 1fr',
+                gridTemplateColumns: article.image ? '200px 1fr' : '1fr',
                 gap: 20,
                 padding: 'var(--space-md)',
                 backgroundColor: 'var(--bg-secondary)',
@@ -50,9 +55,9 @@ function News() {
                     {article.excerpt}
                   </p>
                   <div style={{ display: 'flex', gap: 12, fontSize: 'var(--font-size-xs)', color: 'var(--charcoal-light)', flexWrap: 'wrap' }}>
-                    {article.authors?.length > 0 && <span>By {article.authors.join(', ')}</span>}
+                    {(article.writers || article.authors || []).length > 0 && <span>By {(article.writers || article.authors).join(', ')}</span>}
                     <span>•</span>
-                    <span>{article.date}</span>
+                    <span>{article.date || formatDate(article.publishedAt)}</span>
                     <span>•</span>
                     <span>{article.category}</span>
                   </div>

@@ -1,7 +1,8 @@
 import './ArticleCard.css'
 import { useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, Link } from 'react-router-dom'
 import PropTypes from 'prop-types'
+import { toDate } from '../utils/timestamp'
 
 function ArticleCard({ article }) {
   const navigate = useNavigate()
@@ -11,12 +12,13 @@ function ArticleCard({ article }) {
       navigate(`/article/${article.id}`)
     }
   }, [article, navigate])
+
   const rawDate = article.publishedAt || article.date
-  let formattedDate = rawDate
+  let formattedDate = ''
   let isoTitle = undefined
 
   if (rawDate) {
-    const d = new Date(rawDate)
+    const d = toDate(rawDate)
     if (!Number.isNaN(d.getTime())) {
       formattedDate = new Intl.DateTimeFormat(undefined, {
         year: 'numeric',
@@ -48,11 +50,17 @@ function ArticleCard({ article }) {
           src={article.image}
           alt={article.imageAlt || `Featured image for ${article.title}`}
           loading="lazy"
+          onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.style.opacity = '0' }}
         />
         {article.category && (
-          <span className="category-badge" aria-label={`Category: ${article.category}`}>
+          <Link
+            to={`/category/${article.category.toLowerCase().replace(/\s+/g, '-')}`}
+            className="category-badge"
+            aria-label={`Category: ${article.category}`}
+            onClick={e => e.stopPropagation()}
+          >
             {article.category}
-          </span>
+          </Link>
         )}
       </div>
       <div className="article-content">

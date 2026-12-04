@@ -2,6 +2,7 @@ import { useState } from 'react'
 import PropTypes from 'prop-types'
 import { compressImage, validateImage, generateThumbnail, calculateSavings } from '../utils/imageOptimization'
 import logger from '../utils/logger'
+import { useToast } from '../context/ToastContext'
 
 /**
  * ImageUploader - Component for uploading and compressing images
@@ -16,6 +17,7 @@ function ImageUploader({
   showPreview = true,
   generateThumb = true,
 }) {
+  const { addToast } = useToast()
   const [preview, setPreview] = useState(null)
   const [uploading, setUploading] = useState(false)
   const [progress, setProgress] = useState({ stage: '', percent: 0 })
@@ -29,7 +31,7 @@ function ImageUploader({
     const validation = validateImage(file, { maxSize, allowedTypes })
     if (!validation.valid) {
       if (onError) onError(new Error(validation.error))
-      alert(validation.error)
+      addToast(validation.error, 'error')
       return
     }
 
@@ -93,7 +95,7 @@ function ImageUploader({
     } catch (error) {
       logger.error('Image upload error:', error)
       if (onError) onError(error)
-      alert('Failed to process image. Please try again.')
+      addToast('Failed to process image. Please try again.', 'error')
     } finally {
       setUploading(false)
       setTimeout(() => {

@@ -1,286 +1,76 @@
-import { useState } from 'react'
+function SitePreview({ settings }) {
+  const { announcement, tagline, accentColor, showTicker, heroStyle } = settings
 
-// Each block represents a real component on the site
-const COMPONENTS = [
-  {
-    id: 'header',
-    name: 'Header',
-    file: 'src/components/Header.jsx',
-    description: 'Site logo, navigation links, search bar, login button, dark mode toggle',
-    editTab: 'settings',
-    height: 56,
-    color: '#6366f1',
-    zone: 'full',
-  },
-  {
-    id: 'newsticker',
-    name: 'NewsTicker',
-    file: 'src/components/NewsTicker.jsx',
-    description: 'Scrolling ticker bar beneath the header — shows latest headlines',
-    editTab: 'settings',
-    height: 32,
-    color: '#8b5cf6',
-    zone: 'full',
-  },
-  {
-    id: 'featured',
-    name: 'FeaturedArticle',
-    file: 'src/components/FeaturedArticle.jsx',
-    description: 'Hero banner with rotating featured articles, large image, title, and excerpt',
-    editTab: 'content',
-    height: 180,
-    color: '#0ea5e9',
-    zone: 'full',
-  },
-  {
-    id: 'topstories',
-    name: 'ArticleCard (Top Stories)',
-    file: 'src/components/ArticleCard.jsx',
-    description: '3-column grid of top story cards — image, category, title, author, date',
-    editTab: 'content',
-    height: 120,
-    color: '#10b981',
-    zone: 'main',
-  },
-  {
-    id: 'latestnews',
-    name: 'ArticleGrid (Latest News)',
-    file: 'src/components/ArticleGrid.jsx',
-    description: 'Responsive grid of article cards for the Latest News section',
-    editTab: 'content',
-    height: 140,
-    color: '#10b981',
-    zone: 'main',
-  },
-  {
-    id: 'popular',
-    name: 'PopularStories',
-    file: 'src/components/PopularStories.jsx',
-    description: 'Sidebar-style list of most-viewed articles',
-    editTab: 'settings',
-    height: 100,
-    color: '#f59e0b',
-    zone: 'sidebar',
-  },
-  {
-    id: 'poll',
-    name: 'Poll',
-    file: 'src/components/Poll.jsx',
-    description: 'Reader poll widget — question, options, vote button',
-    editTab: 'content',
-    height: 100,
-    color: '#f59e0b',
-    zone: 'sidebar',
-  },
-  {
-    id: 'donationbox',
-    name: 'DonationBox',
-    file: 'src/components/DonationBox.jsx',
-    description: 'Support the paper donation/tip call-to-action',
-    editTab: 'settings',
-    height: 80,
-    color: '#ec4899',
-    zone: 'sidebar',
-  },
-  {
-    id: 'footer',
-    name: 'Footer',
-    file: 'src/components/Footer.jsx',
-    description: 'Site footer — links, copyright, social media icons',
-    editTab: 'settings',
-    height: 80,
-    color: '#6b7280',
-    zone: 'full',
-  },
-]
-
-const OTHER_PAGES = [
-  { name: 'ArticlePage', file: 'src/pages/ArticlePage.jsx', description: 'Full article view — headline, byline, body, comments' },
-  { name: 'Staff', file: 'src/pages/Staff.jsx', description: 'Staff directory with department filters' },
-  { name: 'Login', file: 'src/pages/Login.jsx', description: 'Sign in / sign up page' },
-  { name: 'News / Category', file: 'src/pages/News.jsx', description: 'Section pages (News, Features, A&E, etc.)' },
-  { name: 'WritersDashboard', file: 'src/pages/WritersDashboard.jsx', description: 'Dashboard for writers to manage their articles' },
-  { name: 'EditorialDashboard', file: 'src/pages/EditorialDashboard.jsx', description: 'Editor workflow — review, approve, publish articles' },
-  { name: 'MobileNav', file: 'src/components/MobileNav.jsx', description: 'Slide-out navigation menu on mobile' },
-  { name: 'Comments', file: 'src/components/Comments.jsx', description: 'Comment thread on article pages' },
-  { name: 'SearchPage', file: 'src/pages/SearchPage.jsx', description: 'Full-text article search results' },
-  { name: 'About', file: 'src/pages/About.jsx', description: 'About the Headlight page' },
-]
-
-function ComponentBlock({ comp, selected, onClick }) {
-  const isSelected = selected?.id === comp.id
   return (
-    <div
-      onClick={() => onClick(comp)}
-      style={{
-        position: 'relative',
-        height: comp.height,
-        backgroundColor: isSelected ? comp.color : comp.color + '22',
-        border: `2px solid ${comp.color}`,
-        borderRadius: 6,
-        cursor: 'pointer',
+    <div style={{
+      border: '2px solid var(--border-color)',
+      borderRadius: 8,
+      overflow: 'hidden',
+      fontSize: 11,
+      backgroundColor: '#fff',
+      userSelect: 'none',
+      pointerEvents: 'none',
+    }}>
+      {/* Preview label */}
+      <div style={{ padding: '4px 10px', backgroundColor: 'var(--bg-secondary)', borderBottom: '1px solid var(--border-color)', fontSize: 10, color: 'var(--text-secondary)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+        Live Preview
+      </div>
+
+      {/* Announcement banner */}
+      {announcement && (
+        <div style={{ backgroundColor: accentColor || 'var(--accent-color)', color: 'white', padding: '5px 12px', fontSize: 11, textAlign: 'center', fontWeight: 600 }}>
+          {announcement}
+        </div>
+      )}
+
+      {/* Ticker strip */}
+      {showTicker && (
+        <div style={{ backgroundColor: '#1a3a1a', color: 'rgba(255,255,255,0.8)', padding: '4px 12px', fontSize: 10, display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ backgroundColor: accentColor || '#2c7a3a', padding: '1px 6px', borderRadius: 2, fontWeight: 700, fontSize: 9, textTransform: 'uppercase' }}>LATEST</span>
+          <span>Headline scrolls here…</span>
+        </div>
+      )}
+
+      {/* Header mock */}
+      <div style={{ padding: '10px 14px', borderBottom: '2px solid ' + (accentColor || '#2c7a3a'), display: 'flex', justifyContent: 'space-between', alignItems: 'center', backgroundColor: '#fff' }}>
+        <div>
+          <div style={{ fontWeight: 900, fontSize: 14, color: '#1a1a1a' }}>THE HEADLIGHT</div>
+          {tagline && <div style={{ fontSize: 9, color: '#666', marginTop: 1 }}>{tagline}</div>}
+        </div>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {['News', 'Features', 'Sports', 'Arts'].map(n => (
+            <span key={n} style={{ fontSize: 9, color: '#444', fontWeight: 600 }}>{n}</span>
+          ))}
+        </div>
+      </div>
+
+      {/* Hero mock */}
+      <div style={{
+        height: heroStyle === 'tall' ? 80 : 55,
+        backgroundColor: accentColor ? accentColor + '22' : '#e8f5e9',
         display: 'flex',
         alignItems: 'center',
-        padding: '0 12px',
-        gap: 8,
-        transition: 'all 0.15s',
-        userSelect: 'none',
-      }}
-    >
-      <span style={{
-        fontSize: 11,
-        fontWeight: 700,
-        color: isSelected ? 'white' : comp.color,
-        fontFamily: 'monospace',
-        whiteSpace: 'nowrap',
+        justifyContent: 'center',
+        padding: '0 14px',
       }}>
-        &lt;{comp.name}&gt;
-      </span>
-      {!isSelected && (
-        <span style={{ fontSize: 11, color: '#888', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          — {comp.description.split('—')[0].split(',')[0]}
-        </span>
-      )}
-    </div>
-  )
-}
-
-export default function SitePreview({ onNavigate }) {
-  const [selected, setSelected] = useState(null)
-
-  const fullWidth = COMPONENTS.filter(c => c.zone === 'full')
-  const mainZone = COMPONENTS.filter(c => c.zone === 'main')
-  const sidebarZone = COMPONENTS.filter(c => c.zone === 'sidebar')
-
-  // Insert main+sidebar between FeaturedArticle and footer
-  const topFull = fullWidth.filter(c => c.id !== 'footer')
-  const footerComp = fullWidth.find(c => c.id === 'footer')
-
-  return (
-    <div style={{ display: 'grid', gap: 24 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-        <div>
-          <h3 style={{ margin: 0 }}>Site Blueprint</h3>
-          <p style={{ margin: 0, fontSize: 13, color: 'var(--text-secondary)' }}>
-            Click any component to see its details and edit options.
-          </p>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 3, color: '#1a1a1a' }}>Featured Article Title</div>
+          <div style={{ fontSize: 9, color: '#555' }}>Excerpt preview text goes here…</div>
         </div>
-        <a href="/" target="_blank" rel="noopener noreferrer" className="secondary" style={{ fontSize: 13 }}>
-          Open Live Site
-        </a>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 340px', gap: 24, alignItems: 'start' }}>
-
-        {/* Left: Visual blueprint */}
-        <div style={{ display: 'grid', gap: 6 }}>
-          <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 1 }}>
-            Homepage Layout
+      {/* Article grid mock */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, padding: 10 }}>
+        {[1, 2, 3].map(i => (
+          <div key={i} style={{ backgroundColor: '#f5f5f5', borderRadius: 4, padding: 8 }}>
+            <div style={{ height: 28, backgroundColor: '#ddd', borderRadius: 3, marginBottom: 5 }} />
+            <div style={{ height: 7, backgroundColor: '#ccc', borderRadius: 2, marginBottom: 3 }} />
+            <div style={{ height: 7, backgroundColor: '#ccc', borderRadius: 2, width: '75%' }} />
           </div>
-
-          {/* Full-width top components */}
-          {topFull.map(comp => (
-            <ComponentBlock key={comp.id} comp={comp} selected={selected} onClick={setSelected} />
-          ))}
-
-          {/* Main + Sidebar */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 200px', gap: 6 }}>
-            <div style={{ display: 'grid', gap: 6 }}>
-              {mainZone.map(comp => (
-                <ComponentBlock key={comp.id} comp={comp} selected={selected} onClick={setSelected} />
-              ))}
-            </div>
-            <div style={{ display: 'grid', gap: 6, alignContent: 'start' }}>
-              {sidebarZone.map(comp => (
-                <ComponentBlock key={comp.id} comp={comp} selected={selected} onClick={setSelected} />
-              ))}
-            </div>
-          </div>
-
-          {/* Footer */}
-          {footerComp && (
-            <ComponentBlock comp={footerComp} selected={selected} onClick={setSelected} />
-          )}
-        </div>
-
-        {/* Right: Detail panel */}
-        <div style={{ position: 'sticky', top: 20 }}>
-          {selected ? (
-            <div style={{
-              border: `2px solid ${selected.color}`,
-              borderRadius: 10,
-              overflow: 'hidden',
-              backgroundColor: 'var(--bg-secondary)'
-            }}>
-              <div style={{ backgroundColor: selected.color, padding: '12px 16px' }}>
-                <div style={{ fontSize: 16, fontWeight: 700, color: 'white', fontFamily: 'monospace' }}>
-                  &lt;{selected.name}&gt;
-                </div>
-              </div>
-              <div style={{ padding: 16, display: 'grid', gap: 12 }}>
-                <p style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{selected.description}</p>
-                <div style={{
-                  fontSize: 12, fontFamily: 'monospace',
-                  backgroundColor: 'var(--bg-primary)',
-                  padding: '6px 10px', borderRadius: 4,
-                  color: 'var(--text-secondary)'
-                }}>
-                  {selected.file}
-                </div>
-                <div style={{ display: 'grid', gap: 8 }}>
-                  <button
-                    className="primary"
-                    style={{ fontSize: 13 }}
-                    onClick={() => onNavigate && onNavigate(selected.editTab)}
-                  >
-                    Edit in {selected.editTab === 'content' ? 'Content Manager' : 'Settings'}
-                  </button>
-                  <p style={{ margin: 0, fontSize: 12, color: 'var(--text-secondary)', textAlign: 'center' }}>
-                    Tell me: "change the <strong>{selected.name}</strong>" to edit this component
-                  </p>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <div style={{
-              border: '2px dashed var(--border-color)',
-              borderRadius: 10, padding: 24,
-              textAlign: 'center', color: 'var(--text-secondary)'
-            }}>
-              <div style={{ fontSize: 32, marginBottom: 8 }}>👆</div>
-              <p style={{ margin: 0, fontSize: 14 }}>Click any component in the blueprint to see its details</p>
-            </div>
-          )}
-
-          {/* Other pages */}
-          <div style={{ marginTop: 20 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 10 }}>
-              Other Pages & Components
-            </div>
-            <div style={{ display: 'grid', gap: 4 }}>
-              {OTHER_PAGES.map(p => (
-                <div
-                  key={p.name}
-                  onClick={() => setSelected({ ...p, id: p.name, color: '#6b7280', editTab: 'content', zone: 'page', height: 0 })}
-                  style={{
-                    padding: '8px 10px',
-                    borderRadius: 6,
-                    border: '1px solid var(--border-color)',
-                    cursor: 'pointer',
-                    backgroundColor: selected?.name === p.name ? 'var(--accent-color)' : 'var(--bg-primary)',
-                    color: selected?.name === p.name ? 'white' : 'inherit',
-                  }}
-                >
-                  <div style={{ fontSize: 12, fontWeight: 700, fontFamily: 'monospace' }}>&lt;{p.name}&gt;</div>
-                  <div style={{ fontSize: 11, color: selected?.name === p.name ? 'rgba(255,255,255,0.8)' : 'var(--text-secondary)', marginTop: 2 }}>
-                    {p.description}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        ))}
       </div>
     </div>
   )
 }
+
+export default SitePreview

@@ -4,6 +4,7 @@ import { ref, uploadBytes, getDownloadURL } from 'firebase/storage'
 import { useAuth } from '../context/AuthContext'
 import googleDocsService from '../services/googleDocsService'
 import logger from '../utils/logger'
+import { useToast } from '../context/ToastContext'
 
 /**
  * EnhancedRichTextEditor - Professional rich text editor with image upload
@@ -11,6 +12,7 @@ import logger from '../utils/logger'
  */
 function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter text...' }) {
   const { user } = useAuth()
+  const { addToast } = useToast()
   const editorRef = useRef(null)
   const fileInputRef = useRef(null)
   const [uploading, setUploading] = useState(false)
@@ -34,17 +36,17 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
     if (!file) return
 
     if (!file.type.startsWith('image/')) {
-      alert('Please select an image file')
+      addToast('Please select an image file', 'error')
       return
     }
 
     if (!user) {
-      alert('Please sign in to upload images')
+      addToast('Please sign in to upload images', 'error')
       return
     }
 
     if (!storage) {
-      alert('Firebase not configured')
+      addToast('Firebase not configured', 'error')
       return
     }
 
@@ -73,7 +75,7 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
       }
     } catch (err) {
       logger.error('Image upload error:', err)
-      alert('Failed to upload image: ' + err.message)
+      addToast('Failed to upload image: ' + err.message, 'error')
     } finally {
       setUploading(false)
       if (fileInputRef.current) {
@@ -85,7 +87,7 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
   // Insert link
   const insertLink = () => {
     if (!linkUrl.trim()) {
-      alert('Please enter a URL')
+      addToast('Please enter a URL', 'error')
       return
     }
 
@@ -101,7 +103,7 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
 
     const videoId = url.match(/(?:youtu\.be\/|v\/|u\/\w\/|embed\/|watch\?v=)([^#&?]*)/)
     if (!videoId || !videoId[1]) {
-      alert('Invalid YouTube URL')
+      addToast('Invalid YouTube URL', 'error')
       return
     }
 
@@ -129,7 +131,7 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
     if (!title) return
 
     if (!user) {
-      alert('Please sign in to create Google Docs')
+      addToast('Please sign in to create Google Docs', 'error')
       return
     }
 
@@ -155,11 +157,11 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
         onChange(editorRef.current.innerHTML)
       }
 
-      alert(`Google Doc "${title}" created successfully!\nOpening in new tab...`)
+      addToast(`Google Doc "${title}" created successfully!`, 'success')
       window.open(link, '_blank')
     } catch (err) {
       logger.error('Google Docs creation error:', err)
-      alert('Failed to create Google Doc: ' + err.message)
+      addToast('Failed to create Google Doc: ' + err.message, 'error')
     } finally {
       setCreatingGoogleDoc(false)
     }
@@ -168,14 +170,14 @@ function EnhancedRichTextEditor({ value = '', onChange, placeholder = 'Enter tex
   // Link existing Google Doc
   const linkGoogleDoc = () => {
     if (!googleDocsUrl.trim()) {
-      alert('Please enter a Google Docs URL')
+      addToast('Please enter a Google Docs URL', 'error')
       return
     }
 
     // Extract doc ID from URL
     const docIdMatch = googleDocsUrl.match(/\/document\/d\/([a-zA-Z0-9-_]+)/)
     if (!docIdMatch) {
-      alert('Invalid Google Docs URL')
+      addToast('Invalid Google Docs URL', 'error')
       return
     }
 

@@ -5,11 +5,20 @@ import LayoutManager from '../components/LayoutManager'
 import ContentManager from '../components/ContentManager'
 import StaffManager from '../components/StaffManager'
 import SheetsManager from '../components/SheetsManager'
+import CycleManager from '../components/CycleManager'
+import AdManager from '../components/AdManager'
+import GraduationManager from '../components/GraduationManager'
+import SiteEditor from '../components/SiteEditor'
+import TipsViewer from '../components/TipsViewer'
 import { Link } from 'react-router-dom'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 
 function AdminPanel() {
   const [activeTab, setActiveTab] = useState('overview')
+
+  useEffect(() => {
+    document.title = 'Admin Panel — The Headlight'
+  }, [])
 
   const quickLinks = [
     { title: 'Content Management', path: '#content', icon: '📝', description: 'Publish and manage articles' },
@@ -30,116 +39,49 @@ function AdminPanel() {
         {/* Tabs */}
         <div style={{
           display: 'flex',
-          gap: '8px',
+          gap: '4px',
           marginBottom: '32px',
           borderBottom: '2px solid var(--border-color)',
-          paddingBottom: '0'
+          overflowX: 'auto',
+          WebkitOverflowScrolling: 'touch',
+          scrollbarWidth: 'none',
         }}>
-          <button
-            onClick={() => setActiveTab('overview')}
-            style={{
-              padding: '12px 24px',
-              background: activeTab === 'overview' ? 'var(--accent-color)' : 'transparent',
-              color: activeTab === 'overview' ? 'white' : 'var(--primary-color)',
-              border: 'none',
-              borderBottom: activeTab === 'overview' ? '3px solid var(--accent-color)' : 'none',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '1em'
-            }}
-          >
-            📊 Overview
-          </button>
-          <button
-            onClick={() => setActiveTab('content')}
-            style={{
-              padding: '12px 24px',
-              background: activeTab === 'content' ? 'var(--accent-color)' : 'transparent',
-              color: activeTab === 'content' ? 'white' : 'var(--primary-color)',
-              border: 'none',
-              borderBottom: activeTab === 'content' ? '3px solid var(--accent-color)' : 'none',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '1em'
-            }}
-          >
-            📝 Content Management
-          </button>
-          <button
-            onClick={() => setActiveTab('team')}
-            style={{
-              padding: '12px 24px',
-              background: activeTab === 'team' ? 'var(--accent-color)' : 'transparent',
-              color: activeTab === 'team' ? 'white' : 'var(--primary-color)',
-              border: 'none',
-              borderBottom: activeTab === 'team' ? '3px solid var(--accent-color)' : 'none',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '1em'
-            }}
-          >
-            👥 Team Management
-          </button>
-          <button
-            onClick={() => setActiveTab('analytics')}
-            style={{
-              padding: '12px 24px',
-              background: activeTab === 'analytics' ? 'var(--accent-color)' : 'transparent',
-              color: activeTab === 'analytics' ? 'white' : 'var(--primary-color)',
-              border: 'none',
-              borderBottom: activeTab === 'analytics' ? '3px solid var(--accent-color)' : 'none',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '1em'
-            }}
-          >
-            📈 Analytics
-          </button>
-          <button
-            onClick={() => setActiveTab('layout')}
-            style={{
-              padding: '12px 24px',
-              background: activeTab === 'layout' ? 'var(--accent-color)' : 'transparent',
-              color: activeTab === 'layout' ? 'white' : 'var(--primary-color)',
-              border: 'none',
-              borderBottom: activeTab === 'layout' ? '3px solid var(--accent-color)' : 'none',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '1em'
-            }}
-          >
-            🎨 Layout Manager
-          </button>
-          <button
-            onClick={() => setActiveTab('sheets')}
-            style={{
-              padding: '12px 24px',
-              background: activeTab === 'sheets' ? 'var(--accent-color)' : 'transparent',
-              color: activeTab === 'sheets' ? 'white' : 'var(--primary-color)',
-              border: 'none',
-              borderBottom: activeTab === 'sheets' ? '3px solid var(--accent-color)' : 'none',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '1em'
-            }}
-          >
-            📊 Google Sheets
-          </button>
-          <button
-            onClick={() => setActiveTab('settings')}
-            style={{
-              padding: '12px 24px',
-              background: activeTab === 'settings' ? 'var(--accent-color)' : 'transparent',
-              color: activeTab === 'settings' ? 'white' : 'var(--primary-color)',
-              border: 'none',
-              borderBottom: activeTab === 'settings' ? '3px solid var(--accent-color)' : 'none',
-              cursor: 'pointer',
-              fontWeight: 600,
-              fontSize: '1em'
-            }}
-          >
-            ⚙️ Settings
-          </button>
+          {[
+            { key: 'overview',    label: 'Overview' },
+            { key: 'content',     label: 'Content' },
+            { key: 'team',        label: 'Team' },
+            { key: 'analytics',   label: 'Analytics' },
+            { key: 'sheets',      label: 'Google Sheets' },
+            { key: 'layout',      label: 'Layout' },
+            { key: 'settings',    label: 'Settings' },
+            { key: 'tips',        label: 'Tips' },
+            { key: 'cycles',      label: 'Pub Cycles' },
+            { key: 'ads',         label: 'Ads' },
+            { key: 'graduation',  label: 'Graduation' },
+            { key: 'siteeditor',  label: 'Site Editor' },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveTab(tab.key)}
+              style={{
+                padding: '10px 18px',
+                whiteSpace: 'nowrap',
+                background: 'transparent',
+                color: activeTab === tab.key ? 'var(--forest-deep)' : 'var(--charcoal-light)',
+                border: 'none',
+                borderBottom: activeTab === tab.key ? '3px solid var(--forest-deep)' : '3px solid transparent',
+                marginBottom: '-2px',
+                cursor: 'pointer',
+                fontWeight: activeTab === tab.key ? 700 : 500,
+                fontSize: '0.9em',
+                fontFamily: 'var(--font-body)',
+                letterSpacing: '0.01em',
+                transition: 'color 0.15s, border-bottom-color 0.15s',
+              }}
+            >
+              {tab.label}
+            </button>
+          ))}
         </div>
 
         {/* Tab Content */}
@@ -200,6 +142,11 @@ function AdminPanel() {
         {activeTab === 'sheets' && <SheetsManager />}
         {activeTab === 'layout' && <LayoutManager />}
         {activeTab === 'settings' && <SettingsPanel />}
+        {activeTab === 'tips' && <TipsViewer />}
+        {activeTab === 'cycles' && <CycleManager />}
+        {activeTab === 'ads' && <AdManager />}
+        {activeTab === 'graduation' && <GraduationManager />}
+        {activeTab === 'siteeditor' && <SiteEditor />}
       </main>
     </RequireRole>
   )

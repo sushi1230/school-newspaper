@@ -133,6 +133,7 @@ const panelColors = [
 
 function StudentArt() {
   const [activeTab, setActiveTab] = useState('writing')
+  const [typeFilter, setTypeFilter] = useState('All')
   const [selectedPiece, setSelectedPiece] = useState(null)
 
   useEffect(() => {
@@ -205,21 +206,21 @@ function StudentArt() {
             {/* Type filter pills */}
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {['All', 'Poetry', 'Short Story', 'Essay'].map(type => (
-                <span key={type} style={{
+                <button key={type} onClick={() => setTypeFilter(type)} style={{
                   padding: '4px 12px',
                   borderRadius: 20,
-                  border: '1px solid var(--border-color)',
-                  backgroundColor: 'var(--bg-secondary)',
-                  color: 'var(--text-secondary)',
+                  border: `1px solid ${typeFilter === type ? 'var(--accent-color)' : 'var(--border-color)'}`,
+                  backgroundColor: typeFilter === type ? 'var(--accent-color)' : 'var(--bg-secondary)',
+                  color: typeFilter === type ? 'white' : 'var(--text-secondary)',
                   fontSize: 13,
                   cursor: 'pointer'
                 }}>
                   {type}
-                </span>
+                </button>
               ))}
             </div>
 
-            {writingPieces.map(piece => (
+            {writingPieces.filter(p => typeFilter === 'All' || p.type === typeFilter).map(piece => (
               <div
                 key={piece.id}
                 onClick={() => setSelectedPiece(piece)}

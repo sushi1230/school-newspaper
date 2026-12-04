@@ -1,6 +1,8 @@
 import { useParams, Link } from 'react-router-dom'
-import { useMemo } from 'react'
-import { articles } from '../mocks'
+import { useMemo, useEffect } from 'react'
+import { articles as mockArticles } from '../mocks'
+import { useArticles } from '../hooks/useArticles'
+import { formatDate } from '../utils/timestamp'
 
 function slugify(s) {
   return (s || '')
@@ -11,6 +13,8 @@ function slugify(s) {
 
 function Category() {
   const { slug } = useParams()
+  const { articles: liveArticles } = useArticles('published')
+  const articles = liveArticles.length > 0 ? liveArticles : mockArticles
 
   const { title, list } = useMemo(() => {
     const matched = articles.filter(a => slugify(a.category) === slug)
@@ -18,7 +22,11 @@ function Category() {
       ? matched[0].category
       : slug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
     return { title: heading, list: matched }
-  }, [slug])
+  }, [slug, articles])
+
+  useEffect(() => {
+    document.title = `${title} — The Headlight`
+  }, [title])
 
   return (
     <main className="main-content">
@@ -77,8 +85,8 @@ function Category() {
                   {list[0].excerpt}
                 </p>
                 <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-                  {list[0].authors?.length > 0 && <span>By {list[0].authors.join(', ')} • </span>}
-                  <span>{list[0].date}</span>
+                  {(list[0].writers || list[0].authors || []).length > 0 && <span>By {(list[0].writers || list[0].authors).join(', ')} • </span>}
+                  <span>{list[0].date || formatDate(list[0].publishedAt)}</span>
                 </div>
               </div>
             </section>
@@ -112,8 +120,8 @@ function Category() {
                           {article.excerpt}
                         </p>
                         <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 12 }}>
-                          {article.authors?.length > 0 && <span>By {article.authors.join(', ')} • </span>}
-                          <span>{article.date}</span>
+                          {(article.writers || article.authors || []).length > 0 && <span>By {(article.writers || article.authors).join(', ')} • </span>}
+                          <span>{article.date || formatDate(article.publishedAt)}</span>
                         </div>
                       </div>
                     </article>

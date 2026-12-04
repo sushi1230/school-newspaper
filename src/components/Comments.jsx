@@ -4,13 +4,15 @@ import { db } from '../api/firebase'
 import { useAuth } from '../context/AuthContext'
 import { formatDate } from '../utils/timestamp'
 import logger from '../utils/logger'
+import { useToast } from '../context/ToastContext'
 
 function Comments({ articleId }) {
   const [comments, setComments] = useState([])
   const [newComment, setNewComment] = useState('')
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
-  const { currentUser } = useAuth()
+  const { user: currentUser } = useAuth()
+  const { addToast } = useToast()
 
   // Load comments
   useEffect(() => {
@@ -25,9 +27,8 @@ function Comments({ articleId }) {
       try {
         const q = query(
           collection(db, 'comments'),
-          where('articleId', '==', articleId),
-          where('approved', '==', true),
-          orderBy('createdAt', 'desc')
+          where('article_id', '==', articleId),
+          orderBy('created_at', 'desc')
         )
 
         const snapshot = await getDocs(q)
@@ -53,12 +54,12 @@ function Comments({ articleId }) {
     e.preventDefault()
 
     if (!db) {
-      alert('Comments are currently unavailable. Please try again later.')
+      addToast('Comments are currently unavailable. Please try again later.', 'error')
       return
     }
 
     if (!currentUser) {
-      alert('Please sign in to comment')
+      addToast('Please sign in to comment', 'error')
       return
     }
 
@@ -68,21 +69,18 @@ function Comments({ articleId }) {
 
     try {
       await addDoc(collection(db, 'comments'), {
-        articleId,
-        content: newComment.trim(),
-        authorId: currentUser.uid,
-        authorEmail: currentUser.email,
-        authorName: currentUser.displayName || 'Anonymous',
-        createdAt: serverTimestamp(),
-        approved: false, // Requires moderation
-        likes: 0
+        article_id: articleId,
+        body: newComment.trim(),
+        author_id: currentUser.uid,
+        author_email: currentUser.email,
+        author_name: currentUser.displayName || 'Anonymous',
       })
 
       setNewComment('')
-      alert('Comment submitted! It will appear after moderation.')
+      addToast('Comment submitted! It will appear after moderation.', 'success')
     } catch (error) {
       logger.error('Error submitting comment:', error)
-      alert('Failed to submit comment. Please try again.')
+      addToast('Failed to submit comment. Please try again.', 'error')
     } finally {
       setSubmitting(false)
     }
@@ -163,14 +161,14 @@ function Comments({ articleId }) {
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '12px' }}>
                 <strong style={{ color: 'var(--primary-color)' }}>
-                  {comment.authorName}
+                  {comment.author_name}
                 </strong>
                 <span style={{ fontSize: '14px', color: 'var(--secondary-color)' }}>
-                  {formatDate(comment.createdAt) || 'Just now'}
+                  {formatDate(comment.created_at) || 'Just now'}
                 </span>
               </div>
               <p style={{ color: 'var(--text-color)', lineHeight: 1.6, whiteSpace: 'pre-wrap' }}>
-                {comment.content}
+                {comment.body}
               </p>
             </div>
           ))}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
 
 const STORAGE_KEY = 'school-newspaper-poll'
 
@@ -32,6 +33,8 @@ const defaultPoll = {
 }
 
 function Poll() {
+  const { role } = useAuth()
+  const canEdit = role === 'editor' || role === 'admin'
   const [poll, setPoll] = useState(() => loadPoll() || defaultPoll)
   const [isEditing, setIsEditing] = useState(false)
 
@@ -93,18 +96,20 @@ function Poll() {
     <section className="poll" role="region" aria-label="Community poll">
       <div className="section-header">
         <h2 className="section-title">Poll</h2>
-        <div>
-          <button
-            className="secondary"
-            onClick={() => setIsEditing(v => !v)}
-            aria-label={isEditing ? 'Close poll editor' : 'Edit poll'}
-          >
-            {isEditing ? 'Close Editor' : 'Edit Poll'}
-          </button>
-        </div>
+        {canEdit && (
+          <div>
+            <button
+              className="secondary"
+              onClick={() => setIsEditing(v => !v)}
+              aria-label={isEditing ? 'Close poll editor' : 'Edit poll'}
+            >
+              {isEditing ? 'Close Editor' : 'Edit Poll'}
+            </button>
+          </div>
+        )}
       </div>
 
-      {isEditing && (
+      {isEditing && canEdit && (
         <div className="poll-editor">
           <label>
             <span>Question</span>
